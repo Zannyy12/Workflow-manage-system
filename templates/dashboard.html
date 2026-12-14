@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}Overview{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
+
+    {% include "topbar.html" %}
+    {% include "flash.html" %}
+
+    <main class="flex-1 w-full">
+        <div class="max-w-[1440px] mx-auto px-6 md:px-8 py-6 md:py-8">
+
+            <!-- Page header -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 mb-6 border-b border-[#E2E8F0]">
+                <div>
+                    <h1 class="text-[28px] font-semibold tracking-[-0.02em] leading-[1.15] text-[#0F172A]">
+                        Overview
+                    </h1>
+                    <p class="text-[14px] text-[#334155] mt-1">
+                        Workspace summary for {{ current_user.username }}
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <a
+                        href="/tasks"
+                        class="h-9 px-3.5 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#0F172A] text-[13px] font-medium inline-flex items-center gap-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors transition-velocity"
+                    >
+                        <i data-lucide="inbox" class="w-4 h-4 text-[#64748B]"></i>
+                        <span>Assigned to me</span>
+                    </a>
+                    <a
+                        href="/create-project"
+                        class="h-9 px-4 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium inline-flex items-center gap-2 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>New project</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Stats row -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="text-[13px] text-[#334155] mb-3">Projects</div>
+                    <div class="text-[30px] font-semibold font-mono tabular-nums leading-none text-[#0F172A] mb-3">
+                        {{ total_projects }}
+                    </div>
+                    <div class="text-[12px] text-[#64748B]">
+                        Owned and shared workspaces
+                    </div>
+                </div>
+
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="text-[13px] text-[#334155] mb-3">Completed tasks</div>
+                    <div class="text-[30px] font-semibold font-mono tabular-nums leading-none text-[#0F172A] mb-3">
+                        {{ completed_tasks }}
+                    </div>
+                    <div class="flex items-center gap-2 text-[12px] text-[#64748B]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#16A34A]" aria-hidden="true"></span>
+                        <span>Marked done</span>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="text-[13px] text-[#334155] mb-3">Open tasks</div>
+                    <div class="text-[30px] font-semibold font-mono tabular-nums leading-none text-[#0F172A] mb-3">
+                        {{ pending_tasks }}
+                    </div>
+                    <div class="flex items-center gap-2 text-[12px] text-[#64748B]">
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" aria-hidden="true"></span>
+                        <span>Todo or in progress</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main grid -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+                <!-- Projects list -->
+                <section class="xl:col-span-8 bg-white border border-[#E2E8F0] rounded-[12px] p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="flex items-center justify-between mb-5">
+                        <h2 class="text-[16px] font-semibold text-[#0F172A]">
+                            Projects
+                        </h2>
+                        <a
+                            href="/projects"
+                            class="inline-flex items-center gap-1.5 text-[13px] text-[#334155] hover:text-[#7C3AED] font-medium transition-colors transition-velocity"
+                        >
+                            <span>View all</span>
+                            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+
+                    {% if projects %}
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            {% for project in projects %}
+                            <div class="min-w-0 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-[10px] p-4 flex flex-col justify-between transition-colors transition-velocity">
+                                <div class="min-w-0">
+                                    <div class="flex items-start justify-between gap-3 mb-1.5 min-w-0">
+                                        <a href="/projects/{{ project.id }}" class="text-[15px] font-semibold text-[#0F172A] hover:text-[#7C3AED] leading-snug min-w-0 break-words transition-colors transition-velocity">
+                                            {{ project.name }}
+                                        </a>
+                                        {% if current_user.id == project.owner_id %}
+                                        <span class="text-[12px] font-mono text-[#64748B] shrink-0">
+                                            Owner
+                                        </span>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center gap-3 text-[12px] font-mono tabular-nums text-[#64748B] mb-3">
+                                        <span>{{ project.tasks|length }} tasks</span>
+                                        <span class="text-[#0E7490]">{{ project.test_cases|length }} tests</span>
+                                        <span>{{ project.members|length }} members</span>
+                                    </div>
+
+                                    <p class="text-[13px] text-[#334155] leading-5 line-clamp-2 mb-4">
+                                        {{ project.description or "No description" }}
+                                    </p>
+                                </div>
+
+                                <div class="pt-3 border-t border-[#E2E8F0] flex items-center gap-2">
+                                    <a
+                                        href="/projects/{{ project.id }}"
+                                        class="flex-1 h-8 px-3 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#0F172A] text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors transition-velocity"
+                                    >
+                                        <span>Open tasks</span>
+                                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                                    </a>
+                                    <a
+                                        href="/projects/{{ project.id }}/test-cases"
+                                        class="h-8 px-3 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#0E7490] text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors transition-velocity"
+                                    >
+                                        <span>Test cases</span>
+                                    </a>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="py-12 px-4 text-center border border-dashed border-[#E2E8F0] rounded-[10px] bg-[#F8FAFC]">
+                            <div class="w-10 h-10 rounded-[8px] bg-white border border-[#E2E8F0] flex items-center justify-center mx-auto mb-4 text-[#64748B]">
+                                <i data-lucide="folder" class="w-4 h-4"></i>
+                            </div>
+                            <h3 class="text-[15px] font-semibold text-[#0F172A] mb-1">
+                                No projects yet
+                            </h3>
+                            <p class="text-[13px] text-[#334155] mb-5 max-w-sm mx-auto">
+                                Create your first project to organize tasks and assign teammates
+                            </p>
+                            <a
+                                href="/create-project"
+                                class="h-9 px-4 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[13px] font-medium inline-flex items-center gap-2 transition-colors transition-velocity"
+                            >
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>Create project</span>
+                            </a>
+                        </div>
+                    {% endif %}
+                </section>
+
+                <!-- Right column: completion & recent tasks -->
+                <div class="xl:col-span-4 space-y-6">
+
+                    <!-- Progress summary -->
+                    {% set total_all = completed_tasks + pending_tasks %}
+                    {% set completion_pct = ((completed_tasks * 100) // total_all) if total_all > 0 else 0 %}
+                    <section class="bg-white border border-[#E2E8F0] rounded-[12px] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="text-[14px] font-semibold text-[#0F172A]">Task completion</h2>
+                            <span class="text-[13px] font-mono tabular-nums text-[#0F172A]">{{ completion_pct }}%</span>
+                        </div>
+
+                        <div class="h-2 w-full bg-[#E2E8F0] rounded-[4px] overflow-hidden mb-3">
+                            <div
+                                class="h-full rounded-[4px] {% if completion_pct == 100 and total_all > 0 %}bg-[#16A34A]{% else %}bg-[#7C3AED]{% endif %}"
+                                style="width: {{ completion_pct }}%;"
+                            ></div>
+                        </div>
+
+                        <div class="flex items-center justify-between text-[12px] font-mono tabular-nums text-[#64748B]">
+                            <span>{{ completed_tasks }} done</span>
+                            <span>{{ pending_tasks }} remaining</span>
+                        </div>
+                    </section>
+
+                    <!-- Recent tasks -->
+                    <section class="bg-white border border-[#E2E8F0] rounded-[12px] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-[14px] font-semibold text-[#0F172A]">Recent tasks</h2>
+                            <a
+                                href="/tasks"
+                                class="text-[12px] font-medium text-[#334155] hover:text-[#7C3AED] transition-colors transition-velocity"
+                            >
+                                View all
+                            </a>
+                        </div>
+
+                        {% if recent_tasks %}
+                            <div class="divide-y divide-[#E2E8F0]">
+                                {% for task in recent_tasks[:6] %}
+                                <a
+                                    href="/projects/{{ task.project_id }}"
+                                    class="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-3 group"
+                                >
+                                    <div class="flex items-start gap-2.5 min-w-0">
+                                        <span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0
+                                            {% if task.status == 'done' %}bg-[#16A34A]
+                                            {% elif task.status == 'in_progress' %}bg-[#7C3AED]
+                                            {% else %}bg-[#94A3B8]{% endif %}" aria-hidden="true"></span>
+                                        <div class="min-w-0">
+                                            <div class="text-[13px] font-medium text-[#0F172A] group-hover:text-[#7C3AED] truncate transition-colors transition-velocity">
+                                                {{ task.title }}
+                                            </div>
+                                            <div class="text-[12px] text-[#64748B] truncate">
+                                                {{ task.project.name }}
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <span class="text-[12px] font-mono tabular-nums text-[#64748B] shrink-0">
+                                        {% if task.due_date %}
+                                            {{ task.due_date.strftime('%d %b') }}
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </span>
+                                </a>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-[13px] text-[#64748B]">
+                                No tasks created yet
+                            </p>
+                        {% endif %}
+                    </section>
+
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+</div>
+{% endblock %}

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Velocity — Move work forward</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='velocity-logo-mark.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    transitionTimingFunction: {
+                        velocity: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            --ease-velocity: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body {
+            background-color: #0F172A;
+            color: #F8FAFC;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        :focus-visible {
+            outline: 2px solid #22D3EE;
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body class="bg-[#0F172A] text-[#F8FAFC] min-h-screen flex flex-col">
+
+    <!-- Orbit Navy Top Navigation -->
+    <header class="h-16 border-b border-white/10 bg-[#0F172A]">
+        <div class="max-w-[1280px] h-full mx-auto px-6 flex items-center justify-between">
+            <a href="/" class="py-1" aria-label="Velocity home">
+                <img
+                    src="{{ url_for('static', filename='velocity-logo-lockup.png') }}"
+                    alt="Velocity"
+                    class="h-7 w-auto block"
+                >
+            </a>
+
+            <div class="flex items-center gap-4">
+                <a
+                    href="/login"
+                    class="text-[14px] text-[#CBD5E1] hover:text-[#F8FAFC] px-2 py-1.5 transition-colors duration-150 ease-velocity"
+                >
+                    Log in
+                </a>
+                <a
+                    href="/register"
+                    class="h-9 px-4 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium inline-flex items-center transition-colors duration-150 ease-velocity"
+                >
+                    Sign up
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero -->
+    <main class="flex-1 flex items-center">
+        <div class="max-w-[1280px] w-full mx-auto px-6 py-12 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+            <!-- Left column: copy & actions -->
+            <div class="lg:col-span-5 space-y-6">
+                <div class="text-[14px] font-medium text-[#22D3EE]">
+                    Move work forward
+                </div>
+
+                <h1 class="text-[36px] sm:text-[46px] lg:text-[52px] font-semibold leading-[1.08] tracking-[-0.025em] text-[#F8FAFC]">
+                    Move work from idea to verified delivery
+                </h1>
+
+                <p class="text-[17px] leading-[1.6] text-[#CBD5E1] max-w-[34rem]">
+                    Velocity brings task ownership, timezone-aware deadlines, and test case verification into one focused workspace.
+                </p>
+
+                <div class="flex flex-wrap items-center gap-3 pt-2">
+                    <a
+                        href="/login"
+                        class="h-11 px-5 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium inline-flex items-center gap-2 transition-colors duration-150 ease-velocity"
+                    >
+                        <span>Open workspace</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </a>
+                    <a
+                        href="/register"
+                        class="h-11 px-5 rounded-[8px] bg-[#1E293B] hover:bg-[#334155] border border-white/10 text-[#F8FAFC] text-[14px] font-medium inline-flex items-center transition-colors duration-150 ease-velocity"
+                    >
+                        Create account
+                    </a>
+                </div>
+            </div>
+
+            <!-- Right column: Cloud-surface Kanban & verification preview -->
+            <div class="lg:col-span-7">
+                <div class="bg-[#F8FAFC] text-[#0F172A] border border-white/10 rounded-[16px] shadow-[0_24px_48px_rgba(2,6,23,0.45)] overflow-hidden">
+
+                    <!-- Window bar (Orbit Navy header matching app shell) -->
+                    <div class="px-5 py-3.5 bg-[#0F172A] border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <img
+                                src="{{ url_for('static', filename='velocity-logo-mark.png') }}"
+                                alt="Velocity"
+                                class="w-5 h-5 block"
+                            >
+                            <span class="text-[14px] font-medium text-[#F8FAFC]">Inventory App Redesign</span>
+                        </div>
+                        <div class="flex items-center gap-4 text-[12px] font-mono tabular-nums text-[#94A3B8]">
+                            <span>4 members</span>
+                            <span class="text-[#22D3EE]">5/6 tests passed</span>
+                        </div>
+                    </div>
+
+                    <!-- 3-column Cloud board -->
+                    <div class="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#F8FAFC]">
+
+                        <!-- Todo -->
+                        <div class="bg-[#F1F5F9] border border-[#E2E8F0] rounded-[12px] p-3 space-y-2.5">
+                            <div class="flex items-center justify-between px-1 pb-0.5">
+                                <span class="flex items-center gap-2 text-[13px] font-semibold text-[#0F172A]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#64748B]" aria-hidden="true"></span>
+                                    Todo
+                                </span>
+                                <span class="text-[12px] font-mono tabular-nums text-[#64748B]">2</span>
+                            </div>
+
+                            <div class="bg-white border border-[#E2E8F0] rounded-[8px] p-3 space-y-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                                <div class="text-[13px] font-medium text-[#0F172A] leading-snug">Audit scanner latency</div>
+                                <div class="text-[12px] font-mono tabular-nums text-[#64748B]">Due 14 Dec · 17:00</div>
+                                <div class="flex items-center justify-between pt-2 border-t border-[#E2E8F0] text-[12px]">
+                                    <span class="inline-flex items-center gap-1.5 text-[#334155]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#DC2626]" aria-hidden="true"></span>
+                                        High
+                                    </span>
+                                    <span class="font-mono text-[#0E7490]">0/1 tests</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-white border border-[#E2E8F0] rounded-[8px] p-3 space-y-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                                <div class="text-[13px] font-medium text-[#0F172A] leading-snug">Export CSV stock ledger</div>
+                                <div class="text-[12px] font-mono tabular-nums text-[#64748B]">Due 16 Dec · 12:00</div>
+                                <div class="flex items-center justify-between pt-2 border-t border-[#E2E8F0] text-[12px]">
+                                    <span class="inline-flex items-center gap-1.5 text-[#334155]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#64748B]" aria-hidden="true"></span>
+                                        Low
+                                    </span>
+                                    <span class="text-[#64748B]">bilal.r</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- In progress -->
+                        <div class="bg-[#F1F5F9] border border-[#E2E8F0] rounded-[12px] p-3 space-y-2.5">
+                            <div class="flex items-center justify-between px-1 pb-0.5">
+                                <span class="flex items-center gap-2 text-[13px] font-semibold text-[#0F172A]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" aria-hidden="true"></span>
+                                    In progress
+                                </span>
+                                <span class="text-[12px] font-mono tabular-nums text-[#64748B]">2</span>
+                            </div>
+
+                            <div class="bg-white border border-[#7C3AED]/30 rounded-[8px] p-3 space-y-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                                <div class="text-[13px] font-medium text-[#0F172A] leading-snug">Fix timezone UTC sync</div>
+                                <div class="text-[12px] font-mono tabular-nums text-[#B45309]">Due today · 18:00</div>
+                                <div class="flex items-center justify-between pt-2 border-t border-[#E2E8F0] text-[12px]">
+                                    <span class="inline-flex items-center gap-1.5 text-[#334155]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" aria-hidden="true"></span>
+                                        Medium
+                                    </span>
+                                    <span class="font-mono text-[#16A34A]">2/2 tests</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-white border border-[#E2E8F0] rounded-[8px] p-3 space-y-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                                <div class="text-[13px] font-medium text-[#0F172A] leading-snug">Update SKU filter drawer</div>
+                                <div class="text-[12px] font-mono tabular-nums text-[#64748B]">Due 15 Dec · 15:00</div>
+                                <div class="flex items-center justify-between pt-2 border-t border-[#E2E8F0] text-[12px]">
+                                    <span class="inline-flex items-center gap-1.5 text-[#334155]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" aria-hidden="true"></span>
+                                        Medium
+                                    </span>
+                                    <span class="text-[#64748B]">omar.t</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Done -->
+                        <div class="bg-[#F1F5F9] border border-[#E2E8F0] rounded-[12px] p-3 space-y-2.5">
+                            <div class="flex items-center justify-between px-1 pb-0.5">
+                                <span class="flex items-center gap-2 text-[13px] font-semibold text-[#0F172A]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#16A34A]" aria-hidden="true"></span>
+                                    Done
+                                </span>
+                                <span class="text-[12px] font-mono tabular-nums text-[#64748B]">2</span>
+                            </div>
+
+                            <div class="bg-white border border-[#E2E8F0] rounded-[8px] p-3 space-y-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                                <div class="text-[13px] font-medium text-[#0F172A] leading-snug">Migrate SQLite indexes</div>
+                                <div class="text-[12px] font-mono tabular-nums text-[#16A34A]">Completed 11 Dec</div>
+                                <div class="flex items-center justify-between pt-2 border-t border-[#E2E8F0] text-[12px]">
+                                    <span class="text-[#16A34A] font-medium">Verified</span>
+                                    <span class="font-mono text-[#16A34A]">3/3 tests</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-white border border-[#E2E8F0] rounded-[8px] p-3 space-y-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                                <div class="text-[13px] font-medium text-[#0F172A] leading-snug">Invite operations leads</div>
+                                <div class="text-[12px] font-mono tabular-nums text-[#16A34A]">Completed 10 Dec</div>
+                                <div class="flex items-center justify-between pt-2 border-t border-[#E2E8F0] text-[12px]">
+                                    <span class="inline-flex items-center gap-1.5 text-[#334155]">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-[#64748B]" aria-hidden="true"></span>
+                                        Low
+                                    </span>
+                                    <span class="text-[#64748B]">basit</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-white/10 py-6">
+        <div class="max-w-[1280px] mx-auto px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-[13px] text-[#94A3B8]">
+            <span>Velocity — Move work forward</span>
+            <span>
+                © <span id="footerYear"></span>
+                <a href="https://cortesalabs.com" class="text-[#CBD5E1] hover:text-[#F8FAFC] transition-colors duration-150 ease-velocity">Cortesa Labs</a>
+            </span>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('footerYear').textContent = new Date().getFullYear();
+        if (window.lucide) {
+            lucide.createIcons({ attrs: { 'stroke-width': 1.5 } });
+        }
+    </script>
+</body>
+</html>

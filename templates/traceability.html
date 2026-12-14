@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }} — Traceability{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+
+    {% include "sidebar.html" %}
+    {% include "flash.html" %}
+
+    <main class="flex-1 md:ml-60 min-w-0 overflow-x-hidden">
+        <div class="max-w-[1440px] mx-auto px-6 md:px-8 py-6 pt-20 md:py-8">
+
+            <!-- Header -->
+            <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 pb-6 mb-6 border-b border-[#E2E8F0]">
+                <div class="min-w-0">
+                    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-[13px] text-[#64748B] mb-2">
+                        <a href="/projects" class="hover:text-[#0F172A] transition-colors transition-velocity">Projects</a>
+                        <span>/</span>
+                        <a href="/projects/{{ project.id }}" class="hover:text-[#0F172A] transition-colors transition-velocity truncate">{{ project.name }}</a>
+                        <span>/</span>
+                        <span class="text-[#0F172A] font-medium">Traceability</span>
+                    </nav>
+
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2 h-2 rounded-full bg-[#22D3EE]" aria-hidden="true"></span>
+                        <h1 class="text-[28px] font-semibold tracking-[-0.02em] leading-[1.15] text-[#0F172A]">
+                            Traceability &amp; coverage
+                        </h1>
+                    </div>
+                    <p class="text-[14px] text-[#334155] mt-1">
+                        Requirements-to-test matrix, tasks missing test coverage, and flaky test detection
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        onclick="openReqModal()"
+                        class="h-9 px-4 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[13px] font-medium inline-flex items-center gap-2 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Add requirement</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary metrics -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[13px] text-[#334155]">Requirement coverage</span>
+                        <span class="text-[12px] font-mono tabular-nums {% if uncovered_reqs > 0 %}text-[#DC2626]{% else %}text-[#16A34A]{% endif %}">
+                            {{ uncovered_reqs }} uncovered
+                        </span>
+                    </div>
+                    <div class="text-[28px] font-semibold font-mono tabular-nums leading-none text-[#0F172A]">
+                        {{ req_coverage_pct }}%
+                    </div>
+                </div>
+
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[13px] text-[#334155]">Task test coverage</span>
+                        <span class="text-[12px] font-mono tabular-nums {% if uncovered_tasks %}text-[#B45309]{% else %}text-[#16A34A]{% endif %}">
+                            {{ uncovered_tasks|length }} untested
+                        </span>
+                    </div>
+                    <div class="text-[28px] font-semibold font-mono tabular-nums leading-none text-[#0F172A]">
+                        {{ task_coverage_pct }}%
+                    </div>
+                </div>
+
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="text-[13px] text-[#334155] mb-2">Covered tasks</div>
+                    <div class="text-[28px] font-semibold font-mono tabular-nums leading-none text-[#0F172A]">
+                        {{ covered_task_count }}<span class="text-[16px] text-[#64748B]">/{{ non_bug_tasks|length }}</span>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[13px] text-[#334155]">Flaky tests</span>
+                        <span class="w-1.5 h-1.5 rounded-full {% if flaky_tests %}bg-[#F59E0B]{% else %}bg-[#16A34A]{% endif %}" aria-hidden="true"></span>
+                    </div>
+                    <div class="text-[28px] font-semibold font-mono tabular-nums leading-none text-[#0F172A]">
+                        {{ flaky_tests|length }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 1: Requirements-to-Test Matrix -->
+            <section class="bg-white border border-[#E2E8F0] rounded-[12px] p-6 mb-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-[16px] font-semibold text-[#0F172A]">Requirements-to-test matrix</h2>
+                        <p class="text-[13px] text-[#64748B]">Verify that every requirement is backed by passing test cases</p>
+                    </div>
+                    <span class="text-[12px] font-mono tabular-nums text-[#64748B]">{{ req_rows|length }} requirements</span>
+                </div>
+
+                {% if req_rows %}
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-[#E2E8F0] text-[12px] font-medium text-[#64748B]">
+                                <th class="py-2.5 pr-4">Requirement</th>
+                                <th class="py-2.5 px-4">Priority</th>
+                                <th class="py-2.5 px-4">Coverage</th>
+                                <th class="py-2.5 px-4">Linked test cases</th>
+                                <th class="py-2.5 pl-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#E2E8F0] text-[13px]">
+                            {% for row in req_rows %}
+                            <tr class="align-top">
+                                <td class="py-3.5 pr-4 min-w-[220px]">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-mono text-[12px] font-medium text-[#0E7490]">{{ row.req.code }}</span>
+                                        <span class="font-semibold text-[#0F172A]">{{ row.req.title }}</span>
+                                    </div>
+                                    {% if row.req.description %}
+                                    <p class="text-[12px] text-[#64748B] mt-1 line-clamp-2">{{ row.req.description }}</p>
+                                    {% endif %}
+                                </td>
+                                <td class="py-3.5 px-4 whitespace-nowrap text-[#334155]">
+                                    {{ row.req.priority|capitalize }}
+                                </td>
+                                <td class="py-3.5 px-4 whitespace-nowrap font-mono tabular-nums text-[12px]">
+                                    {% if row.total == 0 %}
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-[4px] bg-[#DC2626]/10 text-[#DC2626] font-sans font-medium">
+                                            No tests
+                                        </span>
+                                    {% else %}
+                                        <span class="text-[#16A34A]">{{ row.passed }}</span> / {{ row.total }} passed
+                                    {% endif %}
+                                </td>
+                                <td class="py-3.5 px-4">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        {% for tc in row.test_cases %}
+                                        <a
+                                            href="/projects/{{ project.id }}/test-cases"
+                                            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] border text-[12px] font-mono
+                                            {% if tc.status == 'passed' %}bg-[#16A34A]/10 border-[#16A34A]/25 text-[#15803D]
+                                            {% elif tc.status == 'failed' %}bg-[#DC2626]/10 border-[#DC2626]/25 text-[#DC2626]
+                                            {% elif tc.status == 'blocked' %}bg-[#F59E0B]/15 border-[#F59E0B]/30 text-[#B45309]
+                                            {% else %}bg-[#ECFEFF] border-[#22D3EE]/40 text-[#0E7490]{% endif %}"
+                                        >
+                                            <span>TC-{{ tc.id }}</span>
+                                        </a>
+                                        {% endfor %}
+                                        <a
+                                            href="/projects/{{ project.id }}/test-cases?new_for_req={{ row.req.id }}"
+                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[12px] text-[#334155]"
+                                        >
+                                            <i data-lucide="plus" class="w-3 h-3"></i>
+                                            <span>Add test</span>
+                                        </a>
+                                    </div>
+                                </td>
+                                <td class="py-3.5 pl-4 text-right whitespace-nowrap">
+                                    {% if current_user.id == row.req.created_by or current_user.id == project.owner_id %}
+                                    <form method="POST" action="/requirements/{{ row.req.id }}/delete" onsubmit="return confirm('Delete this requirement?')" class="inline">
+                                        <button
+                                            type="submit"
+                                            aria-label="Delete requirement"
+                                            class="w-7 h-7 rounded-[6px] inline-flex items-center justify-center text-[#64748B] hover:text-[#DC2626] hover:bg-[#DC2626]/10"
+                                        >
+                                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="py-10 text-center border border-dashed border-[#E2E8F0] rounded-[10px] bg-[#F8FAFC]">
+                    <p class="text-[13px] text-[#334155] mb-3">No requirements added yet for this project</p>
+                    <button
+                        type="button"
+                        onclick="openReqModal()"
+                        class="h-8 px-3.5 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[13px] font-medium inline-flex items-center gap-1.5"
+                    >
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>Add first requirement</span>
+                    </button>
+                </div>
+                {% endif %}
+            </section>
+
+            <!-- Section 2 & 3 Grid -->
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+
+                <!-- Tasks with no test cases -->
+                <section class="bg-white border border-[#E2E8F0] rounded-[12px] p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 class="text-[16px] font-semibold text-[#0F172A]">Tasks without test cases</h2>
+                            <p class="text-[13px] text-[#64748B]">Done-gate coverage gaps across tasks and stories</p>
+                        </div>
+                        <span class="text-[12px] font-mono tabular-nums text-[#64748B]">{{ uncovered_tasks|length }} gaps</span>
+                    </div>
+
+                    {% if uncovered_tasks %}
+                    <div class="divide-y divide-[#E2E8F0]">
+                        {% for t in uncovered_tasks %}
+                        <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <a href="/projects/{{ project.id }}" class="text-[14px] font-medium text-[#0F172A] hover:text-[#7C3AED] truncate block">
+                                    {{ t.title }}
+                                </a>
+                                <div class="text-[12px] font-mono text-[#64748B] mt-0.5">
+                                    {{ t.status }} · {{ t.priority }} · {{ t.assignee.username if t.assignee else 'Unassigned' }}
+                                </div>
+                            </div>
+                            <a
+                                href="/projects/{{ project.id }}/test-cases?new_for_task={{ t.id }}"
+                                class="h-8 px-3 rounded-[8px] bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#0F172A] text-[12px] font-medium inline-flex items-center gap-1 shrink-0"
+                            >
+                                <i data-lucide="plus" class="w-3.5 h-3.5 text-[#7C3AED]"></i>
+                                <span>Add test</span>
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="py-8 px-4 text-center rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[13px] text-[#15803D]">
+                        Every non-bug task in this project has at least one linked test case
+                    </div>
+                    {% endif %}
+                </section>
+
+                <!-- Flaky test detection -->
+                <section class="bg-white border border-[#E2E8F0] rounded-[12px] p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 class="text-[16px] font-semibold text-[#0F172A]">Flaky test detection</h2>
+                            <p class="text-[13px] text-[#64748B]">Cases oscillating between pass and fail (2+ flips)</p>
+                        </div>
+                        <span class="text-[12px] font-mono tabular-nums text-[#64748B]">{{ flaky_tests|length }} flagged</span>
+                    </div>
+
+                    {% if flaky_tests %}
+                    <div class="divide-y divide-[#E2E8F0]">
+                        {% for item in flaky_tests %}
+                        <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <a href="/projects/{{ project.id }}/test-cases" class="text-[14px] font-medium text-[#0F172A] hover:text-[#7C3AED] truncate block">
+                                    TC-{{ item.tc.id }} · {{ item.tc.title }}
+                                </a>
+                                <div class="text-[12px] text-[#64748B] mt-0.5">
+                                    Module: {{ item.tc.module or 'General' }} · <span class="font-mono text-[#B45309]">{{ item.flips }} flips</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0" title="Recent execution sequence">
+                                {% for res in item.sequence %}
+                                <span class="w-5 h-5 rounded-[4px] text-[11px] font-mono flex items-center justify-center font-medium
+                                    {% if res == 'passed' %}bg-[#16A34A]/15 text-[#15803D]{% else %}bg-[#DC2626]/15 text-[#DC2626]{% endif %}">
+                                    {{ 'P' if res == 'passed' else 'F' }}
+                                </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="py-8 px-4 text-center rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[13px] text-[#64748B]">
+                        No flaky test patterns detected across execution history
+                    </div>
+                    {% endif %}
+                </section>
+
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Overlay & Add Requirement Modal -->
+    <div id="reqOverlay" onclick="closeReqModal()" class="fixed inset-0 bg-[#0F172A]/45 z-40 hidden"></div>
+    <div id="reqModal" onclick="closeReqModal()" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div onclick="event.stopPropagation();" class="bg-white border border-[#E2E8F0] rounded-[14px] w-full max-w-md p-6 shadow-[0_20px_48px_rgba(15,23,42,0.18)]">
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#E2E8F0]">
+                <h2 class="text-[18px] font-semibold text-[#0F172A]">Add requirement</h2>
+                <button type="button" onclick="closeReqModal()" aria-label="Close modal" class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form method="POST" action="/projects/{{ project.id }}/requirements/create" class="space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="req-code" class="block text-[13px] font-medium text-[#334155]">Code (optional)</label>
+                        <input id="req-code" type="text" name="code" placeholder="REQ-1" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] font-mono text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="req-priority" class="block text-[13px] font-medium text-[#334155]">Priority</label>
+                        <select id="req-priority" name="priority" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="req-title" class="block text-[13px] font-medium text-[#334155]">Requirement title</label>
+                    <input id="req-title" type="text" name="title" required placeholder="Users can reset passwords securely" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="req-desc" class="block text-[13px] font-medium text-[#334155]">Description</label>
+                    <textarea id="req-desc" name="description" rows="3" placeholder="Acceptance notes or regulatory reference" class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none resize-none"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeReqModal()" class="h-10 px-4 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[14px] font-medium text-[#334155]">Cancel</button>
+                    <button type="submit" class="h-10 px-5 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium">Save requirement</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function openReqModal() {
+    document.getElementById('reqModal').classList.remove('hidden');
+    document.getElementById('reqModal').classList.add('flex');
+    document.getElementById('reqOverlay').classList.remove('hidden');
+}
+function closeReqModal() {
+    document.getElementById('reqModal').classList.add('hidden');
+    document.getElementById('reqModal').classList.remove('flex');
+    document.getElementById('reqOverlay').classList.add('hidden');
+}
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeReqModal();
+});
+</script>
+{% endblock %}

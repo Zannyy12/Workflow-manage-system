@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col items-center justify-center px-6 py-12 bg-[#F8FAFC]">
+
+    {% include "flash.html" %}
+
+    <div class="w-full max-w-[400px] bg-white border border-[#E2E8F0] rounded-[14px] p-6 md:p-8 shadow-[0_4px_16px_rgba(15,23,42,0.06)]">
+
+        <div class="mb-6">
+            <a href="/" class="inline-flex items-center gap-2.5 mb-5" aria-label="Velocity home">
+                <img
+                    src="{{ url_for('static', filename='velocity-logo-mark.png') }}"
+                    alt="Velocity"
+                    class="w-7 h-7 block"
+                >
+                <span class="text-[17px] font-semibold tracking-tight text-[#0F172A]">Velocity</span>
+            </a>
+            <h1 class="text-[24px] font-semibold tracking-[-0.02em] text-[#0F172A] leading-tight">
+                Log in
+            </h1>
+            <p class="text-[14px] text-[#334155] mt-1.5">
+                Enter your username and password to open your workspace
+            </p>
+        </div>
+
+        <form action="/login" method="POST" class="space-y-4">
+            <div class="space-y-1.5">
+                <label for="login-username" class="block text-[13px] font-medium text-[#334155]">
+                    Username
+                </label>
+                <input
+                    id="login-username"
+                    type="text"
+                    name="username"
+                    required
+                    autocomplete="username"
+                    placeholder="alex.chen"
+                    class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                >
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="login-password" class="block text-[13px] font-medium text-[#334155]">
+                    Password
+                </label>
+                <input
+                    id="login-password"
+                    type="password"
+                    name="password"
+                    required
+                    autocomplete="current-password"
+                    placeholder="Password"
+                    class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                >
+            </div>
+
+            <button
+                type="submit"
+                class="w-full h-10 mt-2 flex items-center justify-center gap-2 bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium rounded-[8px] transition-colors transition-velocity"
+            >
+                <span>Log in</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+        </form>
+
+        <div class="mt-6 pt-5 border-t border-[#E2E8F0] text-center">
+            <p class="text-[13px] text-[#64748B]">
+                No account yet?
+                <a href="/register" class="text-[#7C3AED] hover:text-[#6D28D9] font-medium ml-1 transition-colors transition-velocity">
+                    Create one
+                </a>
+            </p>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

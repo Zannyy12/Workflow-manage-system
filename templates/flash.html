@@ -1,0 +1,50 @@
+<!-- Flash messages -->
+<div class="fixed top-4 right-4 z-[100] w-full max-w-sm px-4 sm:px-0 space-y-2 pointer-events-none">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div
+                    data-flash-toast
+                    onclick="this.remove()"
+                    role="alert"
+                    class="pointer-events-auto cursor-pointer flex items-start gap-3 px-4 py-3 rounded-[10px] bg-white border border-[#E2E8F0] shadow-[0_8px_24px_rgba(15,23,42,0.10)] transition-[opacity,transform] duration-200 ease-velocity"
+                >
+                    <span class="mt-0.5 shrink-0
+                        {% if category == 'success' %}text-[#16A34A]
+                        {% elif category == 'danger' or category == 'error' %}text-[#DC2626]
+                        {% elif category == 'warning' %}text-[#D97706]
+                        {% else %}text-[#0E7490]{% endif %}"
+                    >
+                        {% if category == 'success' %}
+                            <i data-lucide="circle-check" class="w-4 h-4"></i>
+                        {% elif category == 'danger' or category == 'error' %}
+                            <i data-lucide="circle-x" class="w-4 h-4"></i>
+                        {% elif category == 'warning' %}
+                            <i data-lucide="triangle-alert" class="w-4 h-4"></i>
+                        {% else %}
+                            <i data-lucide="info" class="w-4 h-4"></i>
+                        {% endif %}
+                    </span>
+
+                    <div class="flex-1 text-[13px] leading-5 text-[#0F172A]">
+                        {{ message }}
+                    </div>
+
+                    <span class="text-[#64748B] hover:text-[#0F172A] mt-0.5 shrink-0">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </span>
+                </div>
+            {% endfor %}
+
+            <script>
+                setTimeout(() => {
+                    document.querySelectorAll('[data-flash-toast]').forEach((toast) => {
+                        toast.style.opacity = '0';
+                        toast.style.transform = 'translateY(-4px)';
+                        setTimeout(() => toast.remove(), 200);
+                    });
+                }, 3500);
+            </script>
+        {% endif %}
+    {% endwith %}
+</div>

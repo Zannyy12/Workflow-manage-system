@@ -1,0 +1,1130 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }} — Test cases{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+
+    {% include "sidebar.html" %}
+    {% include "flash.html" %}
+
+    <main class="flex-1 md:ml-60 min-w-0 overflow-x-hidden">
+        <div class="max-w-[1440px] mx-auto px-6 md:px-8 py-6 pt-20 md:py-8">
+
+            <!-- Header -->
+            <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 pb-6 mb-6 border-b border-[#E2E8F0]">
+                <div class="min-w-0">
+                    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-[13px] text-[#64748B] mb-2">
+                        <a href="/projects" class="hover:text-[#0F172A] transition-colors transition-velocity">Projects</a>
+                        <span>/</span>
+                        <a href="/projects/{{ project.id }}" class="hover:text-[#0F172A] transition-colors transition-velocity truncate">{{ project.name }}</a>
+                        <span>/</span>
+                        <span class="text-[#0F172A] font-medium">Test cases</span>
+                    </nav>
+
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2 h-2 rounded-full bg-[#22D3EE]" aria-hidden="true"></span>
+                        <h1 class="text-[28px] font-semibold tracking-[-0.02em] leading-[1.15] text-[#0F172A]">
+                            Test cases
+                        </h1>
+                    </div>
+                    <p class="text-[14px] text-[#334155] mt-1">
+                        Verify functionality, attach failure evidence, log bugs, and import or export suites
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <a
+                        href="/projects/{{ project.id }}/test-cases/export.csv"
+                        class="h-9 px-3 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#334155] hover:text-[#0F172A] text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>CSV</span>
+                    </a>
+
+                    <a
+                        href="/projects/{{ project.id }}/test-cases/export.xlsx"
+                        class="h-9 px-3 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#334155] hover:text-[#0F172A] text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                        <span>Excel</span>
+                    </a>
+
+                    <button
+                        type="button"
+                        onclick="openImportModal()"
+                        class="h-9 px-3 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#0F172A] text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="upload" class="w-3.5 h-3.5 text-[#64748B]"></i>
+                        <span>Import</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onclick="openCreateTestDrawer()"
+                        class="h-9 px-4 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[13px] font-medium inline-flex items-center gap-2 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>New test case</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary strip -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[13px] text-[#334155]">Total test cases</span>
+                        {% if flaky_count > 0 %}
+                        <span class="text-[11px] font-mono text-[#B45309]">{{ flaky_count }} flaky</span>
+                        {% endif %}
+                    </div>
+                    <div class="text-[28px] font-semibold font-mono tabular-nums leading-none text-[#0F172A]">
+                        {{ total_count }}
+                    </div>
+                </div>
+
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="text-[13px] text-[#334155] mb-2">Passed</div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-[28px] font-semibold font-mono tabular-nums leading-none text-[#0F172A]">
+                            {{ passed_count }}
+                        </span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#16A34A]" aria-hidden="true"></span>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="text-[13px] text-[#334155] mb-2">Failed or blocked</div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-[28px] font-semibold font-mono tabular-nums leading-none text-[#0F172A]">
+                            {{ failed_count + blocked_count }}
+                        </span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#DC2626]" aria-hidden="true"></span>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-[13px] text-[#334155]">Pass rate</span>
+                        <span class="text-[12px] font-mono tabular-nums text-[#0E7490]">{{ untested_count }} untested</span>
+                    </div>
+                    <div class="text-[28px] font-semibold font-mono tabular-nums leading-none text-[#0F172A]">
+                        {{ pass_rate }}%
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stacked status bar -->
+            {% if total_count > 0 %}
+            <div class="mb-6">
+                <div class="h-2 w-full bg-[#E2E8F0] rounded-[4px] overflow-hidden flex">
+                    {% if passed_count > 0 %}
+                    <div class="h-full bg-[#16A34A]" style="width: {{ (passed_count * 100) / total_count }}%;"></div>
+                    {% endif %}
+                    {% if failed_count > 0 %}
+                    <div class="h-full bg-[#DC2626]" style="width: {{ (failed_count * 100) / total_count }}%;"></div>
+                    {% endif %}
+                    {% if blocked_count > 0 %}
+                    <div class="h-full bg-[#F59E0B]" style="width: {{ (blocked_count * 100) / total_count }}%;"></div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Filters -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    {% set task_qs = '&task_id=' ~ filtered_task.id if filtered_task else '' %}
+                    {% set mod_qs = '&module=' ~ module_filter if module_filter else '' %}
+                    {% for key, label in [('all', 'All'), ('untested', 'Untested'), ('passed', 'Passed'), ('failed', 'Failed'), ('blocked', 'Blocked')] %}
+                    <a
+                        href="/projects/{{ project.id }}/test-cases?status={{ key }}{{ task_qs }}{{ mod_qs }}"
+                        class="h-8 px-3 rounded-[8px] text-[13px] inline-flex items-center gap-2 border transition-colors transition-velocity
+                        {% if status_filter == key %}
+                            bg-[#0F172A] border-[#0F172A] text-[#F8FAFC] font-medium
+                        {% else %}
+                            bg-white border-[#E2E8F0] text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9]
+                        {% endif %}"
+                    >
+                        <span>{{ label }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    {% if modules|length > 1 or module_filter %}
+                    <form method="GET" action="/projects/{{ project.id }}/test-cases">
+                        <input type="hidden" name="status" value="{{ status_filter }}">
+                        {% if filtered_task %}<input type="hidden" name="task_id" value="{{ filtered_task.id }}">{% endif %}
+                        <select
+                            name="module"
+                            aria-label="Filter by module"
+                            onchange="this.form.submit()"
+                            class="h-8 bg-white border border-[#E2E8F0] rounded-[8px] px-3 text-[13px] text-[#0F172A] focus:border-[#7C3AED] focus:outline-none"
+                        >
+                            <option value="">All modules</option>
+                            {% for m in modules %}
+                            <option value="{{ m }}" {% if module_filter == m %}selected{% endif %}>{{ m }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                    {% endif %}
+
+                    {% if filtered_task %}
+                    <div class="inline-flex items-center gap-2 h-8 px-3 rounded-[8px] bg-[#ECFEFF] border border-[#22D3EE]/40 text-[12px] text-[#0E7490]">
+                        <span>Task: <span class="font-medium text-[#0F172A]">{{ filtered_task.title }}</span></span>
+                        <a
+                            href="/projects/{{ project.id }}/test-cases?status={{ status_filter }}{{ mod_qs }}"
+                            aria-label="Clear task filter"
+                            class="text-[#0E7490] hover:text-[#0F172A] transition-colors transition-velocity"
+                        >
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Test case list -->
+            {% if test_cases %}
+            <div class="space-y-3">
+                {% for tc in test_cases %}
+                {% set flaky = flakiness_map.get(tc.id, {'is_flaky': False, 'flips': 0}) %}
+                {% set bugs = linked_bugs_map.get(tc.id, []) %}
+                <article class="min-w-0 bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-[12px] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors transition-velocity">
+                    <!-- Top row -->
+                    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4 mb-4">
+                        <div class="min-w-0 flex-1 space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="w-1.5 h-1.5 rounded-full shrink-0
+                                    {% if tc.status == 'passed' %}bg-[#16A34A]
+                                    {% elif tc.status == 'failed' %}bg-[#DC2626]
+                                    {% elif tc.status == 'blocked' %}bg-[#F59E0B]
+                                    {% else %}bg-[#22D3EE]{% endif %}" aria-hidden="true"></span>
+
+                                <span class="text-[12px] font-mono tabular-nums text-[#64748B]">
+                                    TC-{{ tc.id }}
+                                </span>
+
+                                <h2 class="text-[15px] font-semibold text-[#0F172A] break-words">
+                                    {{ tc.title }}
+                                </h2>
+
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[12px] font-medium
+                                    {% if tc.status == 'passed' %}bg-[#16A34A]/10 text-[#15803D]
+                                    {% elif tc.status == 'failed' %}bg-[#DC2626]/10 text-[#DC2626]
+                                    {% elif tc.status == 'blocked' %}bg-[#F59E0B]/15 text-[#B45309]
+                                    {% else %}bg-[#ECFEFF] text-[#0E7490]{% endif %}"
+                                >
+                                    {{ tc.status|capitalize }}
+                                </span>
+
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#334155]">
+                                    {{ tc.module or 'General' }}
+                                </span>
+
+                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#334155]">
+                                    <span class="w-1.5 h-1.5 rounded-full
+                                        {% if tc.priority == 'high' %}bg-[#DC2626]
+                                        {% elif tc.priority == 'medium' %}bg-[#F59E0B]
+                                        {% else %}bg-[#94A3B8]{% endif %}" aria-hidden="true"></span>
+                                    <span>{{ tc.priority|capitalize }}</span>
+                                </span>
+
+                                {% if flaky.is_flaky %}
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[#F59E0B]/15 text-[#B45309] text-[12px] font-medium" title="Alternated between pass and fail across executions">
+                                    <i data-lucide="activity" class="w-3 h-3"></i>
+                                    <span>Flaky ({{ flaky.flips }} flips)</span>
+                                </span>
+                                {% endif %}
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#64748B]">
+                                {% if tc.task %}
+                                <span class="inline-flex items-center gap-1.5">
+                                    <i data-lucide="square-check" class="w-3.5 h-3.5 shrink-0"></i>
+                                    <span>Task:</span>
+                                    <a href="/projects/{{ project.id }}" class="text-[#334155] hover:text-[#7C3AED] font-medium transition-colors transition-velocity">
+                                        {{ tc.task.title }}
+                                    </a>
+                                </span>
+                                {% endif %}
+
+                                {% if tc.requirement %}
+                                <span class="inline-flex items-center gap-1.5">
+                                    <i data-lucide="git-branch" class="w-3.5 h-3.5 shrink-0 text-[#0E7490]"></i>
+                                    <span>Req:</span>
+                                    <a href="/projects/{{ project.id }}/traceability" class="font-mono text-[#0E7490] hover:text-[#0F172A] font-medium transition-colors transition-velocity">
+                                        {{ tc.requirement.code }}
+                                    </a>
+                                </span>
+                                {% endif %}
+
+                                {% for b in bugs %}
+                                <a href="/projects/{{ project.id }}" class="inline-flex items-center gap-1 text-[#DC2626] hover:underline font-medium">
+                                    <i data-lucide="bug" class="w-3.5 h-3.5"></i>
+                                    <span>{{ b.title }} ({{ b.status }})</span>
+                                </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            {% if tc.status == 'failed' %}
+                            <button
+                                type="button"
+                                onclick="openCreateBugModal(this)"
+                                data-tc-id="{{ tc.id }}"
+                                data-tc-title="{{ tc.title }}"
+                                data-tc-priority="{{ tc.priority }}"
+                                data-tc-assignee="{{ tc.task.assignee_id if tc.task and tc.task.assignee_id else '' }}"
+                                class="h-8 px-3 rounded-[8px] bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors transition-velocity"
+                            >
+                                <i data-lucide="bug" class="w-3.5 h-3.5"></i>
+                                <span>Create bug</span>
+                            </button>
+                            {% endif %}
+
+                            <button
+                                type="button"
+                                onclick="openVerifyModal(this)"
+                                data-tc-id="{{ tc.id }}"
+                                data-tc-title="{{ tc.title }}"
+                                data-tc-expected="{{ tc.expected_result }}"
+                                data-tc-status="{{ tc.status }}"
+                                class="h-8 px-3 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors transition-velocity"
+                            >
+                                <i data-lucide="circle-check" class="w-3.5 h-3.5"></i>
+                                <span>Verify</span>
+                            </button>
+
+                            {% if current_user.id == tc.created_by or current_user.id == project.owner_id %}
+                            <button
+                                type="button"
+                                onclick="openEditTestModal(this)"
+                                data-tc-id="{{ tc.id }}"
+                                data-tc-title="{{ tc.title }}"
+                                data-tc-module="{{ tc.module or 'General' }}"
+                                data-tc-preconditions="{{ tc.preconditions or '' }}"
+                                data-tc-steps="{{ tc.steps or '' }}"
+                                data-tc-expected="{{ tc.expected_result }}"
+                                data-tc-priority="{{ tc.priority }}"
+                                data-tc-task-id="{{ tc.task_id or '' }}"
+                                data-tc-req-id="{{ tc.requirement_id or '' }}"
+                                aria-label="Edit test case"
+                                class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] flex items-center justify-center text-[#64748B] hover:text-[#0F172A] transition-colors transition-velocity"
+                            >
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+
+                            <form method="POST" action="/test-cases/{{ tc.id }}/delete" onsubmit="return confirm('Delete this test case?')">
+                                <button
+                                    type="submit"
+                                    aria-label="Delete test case"
+                                    class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] hover:bg-[#DC2626]/10 border border-[#E2E8F0] hover:border-[#DC2626]/30 flex items-center justify-center text-[#64748B] hover:text-[#DC2626] transition-colors transition-velocity"
+                                >
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Test details -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 py-3.5 border-y border-[#E2E8F0] text-[13px] min-w-0">
+                        <div class="min-w-0">
+                            <div class="text-[12px] font-medium text-[#64748B] mb-1">Preconditions</div>
+                            <div class="text-[#334155] whitespace-pre-line break-words leading-5">{{ tc.preconditions or 'None' }}</div>
+                        </div>
+
+                        <div class="min-w-0">
+                            <div class="text-[12px] font-medium text-[#64748B] mb-1">Steps</div>
+                            <div class="text-[#334155] whitespace-pre-line break-words leading-5">{{ tc.steps or 'No steps listed' }}</div>
+                        </div>
+
+                        <div class="min-w-0">
+                            <div class="text-[12px] font-medium text-[#64748B] mb-1">Expected result</div>
+                            <div class="text-[#0F172A] whitespace-pre-line break-words leading-5">{{ tc.expected_result }}</div>
+                        </div>
+                    </div>
+
+                    <!-- Footer & execution history -->
+                    <div class="pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[12px] text-[#64748B]">
+                        <div class="font-mono tabular-nums">
+                            {% if tc.verifier and tc.verified_at %}
+                                Last verified by {{ tc.verifier.username }} · {{ tc.verified_at.strftime('%d %b %Y %H:%M') }}
+                            {% else %}
+                                Not yet verified · Created by {{ tc.creator.username }}
+                            {% endif %}
+                        </div>
+
+                        {% if tc.executions %}
+                        <button
+                            type="button"
+                            onclick="toggleHistory({{ tc.id }})"
+                            class="inline-flex items-center gap-1.5 text-[#0E7490] hover:text-[#0F172A] font-medium transition-colors transition-velocity self-start sm:self-auto"
+                        >
+                            <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                            <span class="font-mono tabular-nums">History ({{ tc.executions|length }})</span>
+                        </button>
+                        {% endif %}
+                    </div>
+
+                    {% if tc.executions %}
+                    <div id="history-{{ tc.id }}" class="hidden mt-3 pt-3 border-t border-[#E2E8F0] space-y-2">
+                        {% for run in tc.executions %}
+                        <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[12px] space-y-2">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div class="flex items-start gap-2 min-w-0">
+                                    <span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0
+                                        {% if run.result == 'passed' %}bg-[#16A34A]
+                                        {% elif run.result == 'failed' %}bg-[#DC2626]
+                                        {% else %}bg-[#F59E0B]{% endif %}" aria-hidden="true"></span>
+                                    <div class="min-w-0">
+                                        <span class="font-semibold text-[#0F172A]">{{ run.result|capitalize }}</span>
+                                        <span class="text-[#64748B]"> by {{ run.executor.username }}</span>
+                                        {% if run.actual_result %}
+                                        <div class="text-[#334155] mt-0.5 break-words">{{ run.actual_result }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <span class="font-mono tabular-nums text-[#64748B] shrink-0">
+                                    {{ run.executed_at.strftime('%d %b %Y %H:%M') }}
+                                </span>
+                            </div>
+
+                            {% if run.attachments %}
+                            <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-[#E2E8F0]">
+                                {% for att in run.attachments %}
+                                <a
+                                    href="/attachments/{{ att.id }}"
+                                    target="_blank"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-white border border-[#E2E8F0] hover:border-[#7C3AED]/40 text-[#334155] hover:text-[#0F172A] transition-colors transition-velocity"
+                                >
+                                    <i data-lucide="{% if att.is_image %}image{% elif att.is_video %}film{% else %}file-text{% endif %}" class="w-3.5 h-3.5 text-[#0E7490]"></i>
+                                    <span class="truncate max-w-[180px]">{{ att.original_name }}</span>
+                                </a>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="bg-white border border-[#E2E8F0] rounded-[12px] py-16 px-6 text-center shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div class="w-10 h-10 rounded-[8px] bg-[#ECFEFF] border border-[#22D3EE]/40 flex items-center justify-center mx-auto mb-4 text-[#0E7490]">
+                    <i data-lucide="circle-check" class="w-4 h-4"></i>
+                </div>
+                <h2 class="text-[16px] font-semibold text-[#0F172A] mb-1.5">
+                    {% if status_filter != 'all' or filtered_task or module_filter %}
+                        No matching test cases
+                    {% else %}
+                        No test cases yet
+                    {% endif %}
+                </h2>
+                <p class="text-[13px] text-[#334155] max-w-sm mx-auto mb-6">
+                    Add test cases manually or import from CSV / Excel to start verifying project work
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                        type="button"
+                        onclick="openCreateTestDrawer()"
+                        class="h-9 px-4 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium inline-flex items-center gap-2 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>New test case</span>
+                    </button>
+                    <button
+                        type="button"
+                        onclick="openImportModal()"
+                        class="h-9 px-4 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#0F172A] text-[14px] font-medium inline-flex items-center gap-2 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="upload" class="w-4 h-4 text-[#64748B]"></i>
+                        <span>Import CSV / Excel</span>
+                    </button>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+    </main>
+
+    <!-- Overlay -->
+    <div
+        id="tcOverlay"
+        onclick="closeAllTestModals()"
+        class="fixed inset-0 bg-[#0F172A]/40 z-40 hidden"
+    ></div>
+
+    <!-- Create Test Case Drawer -->
+    <aside
+        id="createTestDrawer"
+        class="fixed top-0 right-0 translate-x-full w-full max-w-[440px] h-full bg-white border-l border-[#E2E8F0] shadow-[0_16px_40px_rgba(15,23,42,0.12)] z-50 transition-transform duration-200 ease-velocity overflow-y-auto"
+    >
+        <div class="p-6">
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#E2E8F0]">
+                <h2 class="text-[16px] font-semibold text-[#0F172A]">New test case</h2>
+                <button
+                    type="button"
+                    onclick="closeCreateTestDrawer()"
+                    aria-label="Close drawer"
+                    class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center transition-colors transition-velocity"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form method="POST" action="/projects/{{ project.id }}/test-cases/create" class="space-y-4">
+                <div class="space-y-1.5">
+                    <label for="tc-title" class="block text-[13px] font-medium text-[#334155]">Title</label>
+                    <input
+                        id="tc-title"
+                        type="text"
+                        name="title"
+                        required
+                        placeholder="Reject invalid login credentials"
+                        class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                    >
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="tc-module" class="block text-[13px] font-medium text-[#334155]">Module</label>
+                        <input
+                            id="tc-module"
+                            type="text"
+                            name="module"
+                            value="General"
+                            placeholder="Auth, Billing, Board"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="tc-priority" class="block text-[13px] font-medium text-[#334155]">Priority</label>
+                        <select
+                            id="tc-priority"
+                            name="priority"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="tc-task" class="block text-[13px] font-medium text-[#334155]">Linked task</label>
+                        <select
+                            id="tc-task"
+                            name="task_id"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="">None</option>
+                            {% for task in tasks %}
+                            <option value="{{ task.id }}" {% if filtered_task and filtered_task.id == task.id %}selected{% endif %}>{{ task.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="tc-req" class="block text-[13px] font-medium text-[#334155]">Requirement</label>
+                        <select
+                            id="tc-req"
+                            name="requirement_id"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="">None</option>
+                            {% for req in requirements %}
+                            <option value="{{ req.id }}">{{ req.code }} · {{ req.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="tc-preconditions" class="block text-[13px] font-medium text-[#334155]">Preconditions</label>
+                    <textarea
+                        id="tc-preconditions"
+                        name="preconditions"
+                        rows="2"
+                        placeholder="User account exists in database"
+                        class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity resize-none"
+                    ></textarea>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="tc-steps" class="block text-[13px] font-medium text-[#334155]">Steps</label>
+                    <textarea
+                        id="tc-steps"
+                        name="steps"
+                        rows="3"
+                        placeholder="1. Open /login&#10;2. Submit wrong password"
+                        class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity resize-none"
+                    ></textarea>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="tc-expected" class="block text-[13px] font-medium text-[#334155]">Expected result</label>
+                    <textarea
+                        id="tc-expected"
+                        name="expected_result"
+                        rows="3"
+                        required
+                        placeholder="Displays invalid credentials alert and stays on /login"
+                        class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity resize-none"
+                    ></textarea>
+                </div>
+
+                <button
+                    type="submit"
+                    class="w-full h-10 mt-2 bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium rounded-[8px] transition-colors transition-velocity"
+                >
+                    Create test case
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Verify Test Case Modal (with file attachments) -->
+    <div
+        id="verifyTestModal"
+        onclick="closeAllTestModals()"
+        class="fixed inset-0 bg-[#0F172A]/45 z-50 hidden items-center justify-center p-4 overflow-y-auto"
+    >
+        <div
+            onclick="event.stopPropagation();"
+            class="bg-white border border-[#E2E8F0] rounded-[14px] w-full max-w-lg p-6 shadow-[0_20px_48px_rgba(15,23,42,0.18)]"
+        >
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#E2E8F0]">
+                <div>
+                    <h2 class="text-[18px] font-semibold text-[#0F172A]">Verify test case</h2>
+                    <p id="verifyModalTitle" class="text-[13px] text-[#334155] mt-0.5"></p>
+                </div>
+                <button
+                    type="button"
+                    onclick="closeVerifyModal()"
+                    aria-label="Close verify modal"
+                    class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center transition-colors transition-velocity"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] p-3.5 mb-4">
+                <div class="text-[12px] font-medium text-[#64748B] mb-1">Expected result</div>
+                <div id="verifyModalExpected" class="text-[13px] text-[#0F172A] whitespace-pre-line leading-5"></div>
+            </div>
+
+            <form id="verifyTestForm" method="POST" enctype="multipart/form-data" class="space-y-4">
+                <div class="space-y-1.5">
+                    <label for="verifyResult" class="block text-[13px] font-medium text-[#334155]">Verification result</label>
+                    <select
+                        id="verifyResult"
+                        name="result"
+                        required
+                        class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                    >
+                        <option value="passed">Passed</option>
+                        <option value="failed">Failed (reopens linked Done task &amp; notifies assignee)</option>
+                        <option value="blocked">Blocked</option>
+                    </select>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="verifyActual" class="block text-[13px] font-medium text-[#334155]">Actual result and notes</label>
+                    <textarea
+                        id="verifyActual"
+                        name="actual_result"
+                        rows="3"
+                        placeholder="Observed output, build/commit reference, or failure details"
+                        class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity resize-none"
+                    ></textarea>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="verifyAttachments" class="block text-[13px] font-medium text-[#334155]">
+                        Attachments (screenshots, videos, or logs)
+                    </label>
+                    <input
+                        id="verifyAttachments"
+                        type="file"
+                        name="attachments"
+                        multiple
+                        accept="image/*,video/*,.log,.txt,.json,.csv"
+                        class="w-full text-[13px] text-[#334155] file:mr-3 file:py-2 file:px-3 file:rounded-[6px] file:border file:border-[#E2E8F0] file:bg-[#F8FAFC] file:text-[13px] file:font-medium file:text-[#0F172A] hover:file:bg-[#F1F5F9]"
+                    >
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button
+                        type="button"
+                        onclick="closeVerifyModal()"
+                        class="h-10 px-4 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[14px] font-medium text-[#334155] transition-colors transition-velocity"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        class="h-10 px-5 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium transition-colors transition-velocity"
+                    >
+                        Record verification
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Bug from Failed Test Modal -->
+    <div
+        id="createBugModal"
+        onclick="closeAllTestModals()"
+        class="fixed inset-0 bg-[#0F172A]/45 z-50 hidden items-center justify-center p-4 overflow-y-auto"
+    >
+        <div
+            onclick="event.stopPropagation();"
+            class="bg-white border border-[#E2E8F0] rounded-[14px] w-full max-w-md p-6 shadow-[0_20px_48px_rgba(15,23,42,0.18)]"
+        >
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#E2E8F0]">
+                <div>
+                    <h2 class="text-[18px] font-semibold text-[#0F172A]">Create bug from failed test</h2>
+                    <p id="bugModalSubtitle" class="text-[13px] text-[#334155] mt-0.5"></p>
+                </div>
+                <button
+                    type="button"
+                    onclick="closeCreateBugModal()"
+                    aria-label="Close bug modal"
+                    class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center transition-colors transition-velocity"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="createBugForm" method="POST" class="space-y-4">
+                <div class="space-y-1.5">
+                    <label for="bugTitle" class="block text-[13px] font-medium text-[#334155]">Bug title</label>
+                    <input
+                        id="bugTitle"
+                        type="text"
+                        name="title"
+                        required
+                        class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
+                    >
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="bugSeverity" class="block text-[13px] font-medium text-[#334155]">Severity</label>
+                        <select
+                            id="bugSeverity"
+                            name="severity"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
+                        >
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high" selected>High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="bugPriority" class="block text-[13px] font-medium text-[#334155]">Priority</label>
+                        <select
+                            id="bugPriority"
+                            name="priority"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
+                        >
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high" selected>High</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="bugAssignee" class="block text-[13px] font-medium text-[#334155]">Assignee</label>
+                    <select
+                        id="bugAssignee"
+                        name="assignee_id"
+                        class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none"
+                    >
+                        <option value="">Unassigned</option>
+                        {% for member in members %}
+                        <option value="{{ member.id }}">{{ member.username }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <p class="text-[12px] text-[#64748B]">
+                    Test steps, expected result, and latest actual result will be prefilled automatically on the Kanban bug task.
+                </p>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button
+                        type="button"
+                        onclick="closeCreateBugModal()"
+                        class="h-10 px-4 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[14px] font-medium text-[#334155]"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        class="h-10 px-5 rounded-[8px] bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[14px] font-medium"
+                    >
+                        Create bug task
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Import Test Cases Modal -->
+    <div
+        id="importTestModal"
+        onclick="closeAllTestModals()"
+        class="fixed inset-0 bg-[#0F172A]/45 z-50 hidden items-center justify-center p-4 overflow-y-auto"
+    >
+        <div
+            onclick="event.stopPropagation();"
+            class="bg-white border border-[#E2E8F0] rounded-[14px] w-full max-w-md p-6 shadow-[0_20px_48px_rgba(15,23,42,0.18)]"
+        >
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#E2E8F0]">
+                <h2 class="text-[18px] font-semibold text-[#0F172A]">Import test cases</h2>
+                <button
+                    type="button"
+                    onclick="closeImportModal()"
+                    aria-label="Close import modal"
+                    class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form method="POST" action="/projects/{{ project.id }}/test-cases/import" enctype="multipart/form-data" class="space-y-4">
+                <div class="space-y-1.5">
+                    <label for="importFile" class="block text-[13px] font-medium text-[#334155]">
+                        Select CSV or Excel (.xlsx) file
+                    </label>
+                    <input
+                        id="importFile"
+                        type="file"
+                        name="file"
+                        required
+                        accept=".csv,.xlsx"
+                        class="w-full text-[13px] text-[#334155] file:mr-3 file:py-2 file:px-3 file:rounded-[6px] file:border file:border-[#E2E8F0] file:bg-[#F8FAFC] file:text-[13px] file:font-medium file:text-[#0F172A] hover:file:bg-[#F1F5F9]"
+                    >
+                </div>
+
+                <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] p-3 text-[12px] text-[#334155] space-y-1">
+                    <div class="font-medium text-[#0F172A]">Expected columns</div>
+                    <div class="font-mono text-[11px] text-[#64748B] break-words">
+                        title, expected_result, module, priority, preconditions, steps, task_title, requirement_code
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button
+                        type="button"
+                        onclick="closeImportModal()"
+                        class="h-10 px-4 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[14px] font-medium text-[#334155]"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        class="h-10 px-5 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium"
+                    >
+                        Import
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Test Case Modal -->
+    <div
+        id="editTestModal"
+        onclick="closeAllTestModals()"
+        class="fixed inset-0 bg-[#0F172A]/45 z-50 hidden items-center justify-center p-4 overflow-y-auto"
+    >
+        <div
+            onclick="event.stopPropagation();"
+            class="bg-white border border-[#E2E8F0] rounded-[14px] w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-[0_20px_48px_rgba(15,23,42,0.18)]"
+        >
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#E2E8F0]">
+                <h2 class="text-[18px] font-semibold text-[#0F172A]">Edit test case</h2>
+                <button
+                    type="button"
+                    onclick="closeEditTestModal()"
+                    aria-label="Close edit modal"
+                    class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center transition-colors transition-velocity"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="editTestForm" method="POST" class="space-y-4">
+                <div class="space-y-1.5">
+                    <label for="editTcTitle" class="block text-[13px] font-medium text-[#334155]">Title</label>
+                    <input
+                        id="editTcTitle"
+                        type="text"
+                        name="title"
+                        required
+                        class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                    >
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="editTcModule" class="block text-[13px] font-medium text-[#334155]">Module</label>
+                        <input
+                            id="editTcModule"
+                            type="text"
+                            name="module"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="editTcPriority" class="block text-[13px] font-medium text-[#334155]">Priority</label>
+                        <select
+                            id="editTcPriority"
+                            name="priority"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="editTcTask" class="block text-[13px] font-medium text-[#334155]">Linked task</label>
+                        <select
+                            id="editTcTask"
+                            name="task_id"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="">None</option>
+                            {% for task in tasks %}
+                            <option value="{{ task.id }}">{{ task.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="editTcReq" class="block text-[13px] font-medium text-[#334155]">Requirement</label>
+                        <select
+                            id="editTcReq"
+                            name="requirement_id"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="">None</option>
+                            {% for req in requirements %}
+                            <option value="{{ req.id }}">{{ req.code }} · {{ req.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="editTcPreconditions" class="block text-[13px] font-medium text-[#334155]">Preconditions</label>
+                    <textarea
+                        id="editTcPreconditions"
+                        name="preconditions"
+                        rows="2"
+                        class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity resize-none"
+                    ></textarea>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="editTcSteps" class="block text-[13px] font-medium text-[#334155]">Steps</label>
+                    <textarea
+                        id="editTcSteps"
+                        name="steps"
+                        rows="3"
+                        class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity resize-none"
+                    ></textarea>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="editTcExpected" class="block text-[13px] font-medium text-[#334155]">Expected result</label>
+                    <textarea
+                        id="editTcExpected"
+                        name="expected_result"
+                        rows="3"
+                        required
+                        class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity resize-none"
+                    ></textarea>
+                </div>
+
+                <label class="flex items-center gap-2 text-[13px] text-[#334155] cursor-pointer">
+                    <input
+                        type="checkbox"
+                        name="reset_status"
+                        class="w-4 h-4 rounded border-[#CBD5E1] accent-[#7C3AED]"
+                    >
+                    <span>Reset verification status to untested</span>
+                </label>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button
+                        type="button"
+                        onclick="closeEditTestModal()"
+                        class="h-10 px-4 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[14px] font-medium text-[#334155] transition-colors transition-velocity"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        class="h-10 px-5 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium transition-colors transition-velocity"
+                    >
+                        Save changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function openCreateTestDrawer(preselectTaskId, preselectReqId) {
+    if (preselectTaskId) {
+        document.getElementById('tc-task').value = preselectTaskId;
+    }
+    if (preselectReqId) {
+        document.getElementById('tc-req').value = preselectReqId;
+    }
+    document.getElementById('createTestDrawer').classList.remove('translate-x-full');
+    document.getElementById('tcOverlay').classList.remove('hidden');
+}
+
+function closeCreateTestDrawer() {
+    document.getElementById('createTestDrawer').classList.add('translate-x-full');
+    document.getElementById('tcOverlay').classList.add('hidden');
+}
+
+function openVerifyModal(btn) {
+    const id = btn.dataset.tcId;
+    document.getElementById('verifyTestForm').action = `/test-cases/${id}/verify`;
+    document.getElementById('verifyModalTitle').textContent = `TC-${id} · ${btn.dataset.tcTitle}`;
+    document.getElementById('verifyModalExpected').textContent = btn.dataset.tcExpected;
+    const currentStatus = btn.dataset.tcStatus;
+    document.getElementById('verifyResult').value = ['passed', 'failed', 'blocked'].includes(currentStatus) ? currentStatus : 'passed';
+    document.getElementById('verifyActual').value = '';
+    document.getElementById('verifyAttachments').value = '';
+
+    const modal = document.getElementById('verifyTestModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.getElementById('tcOverlay').classList.remove('hidden');
+}
+
+function closeVerifyModal() {
+    const modal = document.getElementById('verifyTestModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.getElementById('tcOverlay').classList.add('hidden');
+}
+
+function openCreateBugModal(btn) {
+    const id = btn.dataset.tcId;
+    document.getElementById('createBugForm').action = `/test-cases/${id}/create-bug`;
+    document.getElementById('bugModalSubtitle').textContent = `From TC-${id} · ${btn.dataset.tcTitle}`;
+    document.getElementById('bugTitle').value = `Bug: ${btn.dataset.tcTitle}`;
+    document.getElementById('bugPriority').value = btn.dataset.tcPriority || 'medium';
+    document.getElementById('bugSeverity').value = btn.dataset.tcPriority === 'high' ? 'high' : 'medium';
+    document.getElementById('bugAssignee').value = btn.dataset.tcAssignee || '';
+
+    const modal = document.getElementById('createBugModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.getElementById('tcOverlay').classList.remove('hidden');
+}
+
+function closeCreateBugModal() {
+    const modal = document.getElementById('createBugModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.getElementById('tcOverlay').classList.add('hidden');
+}
+
+function openImportModal() {
+    const modal = document.getElementById('importTestModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.getElementById('tcOverlay').classList.remove('hidden');
+}
+
+function closeImportModal() {
+    const modal = document.getElementById('importTestModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.getElementById('tcOverlay').classList.add('hidden');
+}
+
+function openEditTestModal(btn) {
+    const id = btn.dataset.tcId;
+    document.getElementById('editTestForm').action = `/test-cases/${id}/edit`;
+    document.getElementById('editTcTitle').value = btn.dataset.tcTitle;
+    document.getElementById('editTcModule').value = btn.dataset.tcModule || 'General';
+    document.getElementById('editTcPreconditions').value = btn.dataset.tcPreconditions;
+    document.getElementById('editTcSteps').value = btn.dataset.tcSteps;
+    document.getElementById('editTcExpected').value = btn.dataset.tcExpected;
+    document.getElementById('editTcPriority').value = btn.dataset.tcPriority;
+    document.getElementById('editTcTask').value = btn.dataset.tcTaskId;
+    document.getElementById('editTcReq').value = btn.dataset.tcReqId;
+
+    const modal = document.getElementById('editTestModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.getElementById('tcOverlay').classList.remove('hidden');
+}
+
+function closeEditTestModal() {
+    const modal = document.getElementById('editTestModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.getElementById('tcOverlay').classList.add('hidden');
+}
+
+function closeAllTestModals() {
+    closeCreateTestDrawer();
+    closeVerifyModal();
+    closeCreateBugModal();
+    closeImportModal();
+    closeEditTestModal();
+}
+
+function toggleHistory(tcId) {
+    const el = document.getElementById(`history-${tcId}`);
+    if (el) {
+        el.classList.toggle('hidden');
+    }
+}
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+        closeAllTestModals();
+    }
+});
+
+// Auto-open drawer when coming from Traceability coverage gap button
+const params = new URLSearchParams(window.location.search);
+if (params.get('new_for_task') || params.get('new_for_req')) {
+    openCreateTestDrawer(params.get('new_for_task'), params.get('new_for_req'));
+}
+</script>
+{% endblock %}

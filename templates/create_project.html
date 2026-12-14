@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}New project{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
+
+    {% include "topbar.html" %}
+    {% include "flash.html" %}
+
+    <main class="flex-1 w-full">
+        <div class="max-w-[1440px] mx-auto px-6 md:px-8 py-6 md:py-8">
+
+            <!-- Header -->
+            <div class="pb-6 mb-6 border-b border-[#E2E8F0]">
+                <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-[13px] text-[#64748B] mb-2">
+                    <a href="/projects" class="hover:text-[#0F172A] transition-colors transition-velocity">Projects</a>
+                    <span>/</span>
+                    <span class="text-[#0F172A] font-medium">New project</span>
+                </nav>
+                <h1 class="text-[28px] font-semibold tracking-[-0.02em] leading-[1.15] text-[#0F172A]">
+                    New project
+                </h1>
+                <p class="text-[14px] text-[#334155] mt-1">
+                    Create a workspace to organize tasks, test cases, and team members
+                </p>
+            </div>
+
+            <div class="max-w-[540px] bg-white border border-[#E2E8F0] rounded-[12px] p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <form method="POST" class="space-y-4">
+                    <div class="space-y-1.5">
+                        <label for="project-name" class="block text-[13px] font-medium text-[#334155]">
+                            Project name
+                        </label>
+                        <input
+                            id="project-name"
+                            type="text"
+                            name="name"
+                            required
+                            placeholder="Inventory App Redesign"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="project-description" class="block text-[13px] font-medium text-[#334155]">
+                            Description
+                        </label>
+                        <textarea
+                            id="project-description"
+                            name="description"
+                            rows="4"
+                            placeholder="Scope, goals, or release notes"
+                            class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity resize-none"
+                        ></textarea>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2.5 pt-2">
+                        <a
+                            href="/projects"
+                            class="h-10 px-4 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[14px] font-medium text-[#334155] inline-flex items-center transition-colors transition-velocity"
+                        >
+                            Cancel
+                        </a>
+                        <button
+                            type="submit"
+                            class="h-10 px-5 flex items-center justify-center gap-2 bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium rounded-[8px] transition-colors transition-velocity"
+                        >
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                            <span>Create project</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </main>
+</div>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Projects{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
+
+    {% include "topbar.html" %}
+    {% include "flash.html" %}
+
+    <main class="flex-1 w-full">
+        <div class="max-w-[1440px] mx-auto px-6 md:px-8 py-6 md:py-8">
+
+            <!-- Header -->
+            <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-6 mb-6 border-b border-[#E2E8F0]">
+                <div>
+                    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-[13px] text-[#64748B] mb-2">
+                        <a href="/dashboard" class="hover:text-[#0F172A] transition-colors transition-velocity">Overview</a>
+                        <span>/</span>
+                        <span class="text-[#0F172A] font-medium">Projects</span>
+                    </nav>
+                    <h1 class="text-[28px] font-semibold tracking-[-0.02em] leading-[1.15] text-[#0F172A]">
+                        Projects
+                    </h1>
+                </div>
+
+                {% if projects %}
+                <a
+                    href="/create-project"
+                    class="h-9 px-4 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium inline-flex items-center gap-2 transition-colors transition-velocity self-start sm:self-auto"
+                >
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>New project</span>
+                </a>
+                {% endif %}
+            </div>
+
+            {% if projects %}
+                <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {% for project in projects %}
+                    <div class="min-w-0 bg-white border border-[#E2E8F0] hover:border-[#CBD5E1] rounded-[12px] p-5 flex flex-col justify-between shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors transition-velocity">
+                        <div class="min-w-0">
+                            <div class="flex items-start justify-between gap-3 mb-2 min-w-0">
+                                <a href="/projects/{{ project.id }}" class="text-[16px] font-semibold text-[#0F172A] hover:text-[#7C3AED] leading-snug min-w-0 break-words transition-colors transition-velocity">
+                                    {{ project.name }}
+                                </a>
+                                {% if current_user.id == project.owner_id %}
+                                <span class="text-[12px] font-mono text-[#64748B] shrink-0">
+                                    Owner
+                                </span>
+                                {% endif %}
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-3 text-[12px] font-mono tabular-nums text-[#64748B] mb-3">
+                                <span>{{ project.tasks|length }} tasks</span>
+                                <span class="text-[#0E7490]">{{ project.test_cases|length }} tests</span>
+                                <span>{{ project.members|length }} members</span>
+                            </div>
+
+                            <p class="text-[13px] text-[#334155] leading-5 line-clamp-3 mb-5">
+                                {{ project.description or "No description" }}
+                            </p>
+                        </div>
+
+                        <div class="pt-4 border-t border-[#E2E8F0] flex items-center gap-2">
+                            <a
+                                href="/projects/{{ project.id }}"
+                                class="flex-1 h-9 px-3 rounded-[8px] bg-[#F8FAFC] hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#0F172A] text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors transition-velocity"
+                            >
+                                <span>Open tasks</span>
+                                <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                            </a>
+                            <a
+                                href="/projects/{{ project.id }}/test-cases"
+                                class="h-9 px-3 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#0E7490] text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors transition-velocity"
+                            >
+                                <span>Test cases</span>
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] py-16 px-6 text-center shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="w-10 h-10 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center mx-auto mb-4 text-[#64748B]">
+                        <i data-lucide="folder" class="w-4 h-4"></i>
+                    </div>
+                    <h2 class="text-[16px] font-semibold text-[#0F172A] mb-1.5">
+                        No projects yet
+                    </h2>
+                    <p class="text-[13px] text-[#334155] max-w-sm mx-auto mb-6">
+                        Create a project to start tracking tasks across Todo, In progress, and Done
+                    </p>
+                    <a
+                        href="/create-project"
+                        class="h-9 px-4 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium inline-flex items-center gap-2 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Create project</span>
+                    </a>
+                </div>
+            {% endif %}
+
+        </div>
+    </main>
+</div>
+{% endblock %}

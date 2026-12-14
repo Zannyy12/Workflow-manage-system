@@ -1,0 +1,599 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }} — Bug reports{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+
+    {% include "sidebar.html" %}
+    {% include "flash.html" %}
+
+    <main class="flex-1 md:ml-60 min-w-0 overflow-x-hidden">
+        <div class="max-w-[1440px] mx-auto px-6 md:px-8 py-6 pt-20 md:py-8">
+
+            <!-- Header -->
+            <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 pb-6 mb-6 border-b border-[#E2E8F0]">
+                <div class="min-w-0">
+                    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-[13px] text-[#64748B] mb-2">
+                        <a href="/projects" class="hover:text-[#0F172A] transition-colors transition-velocity">Projects</a>
+                        <span>/</span>
+                        <a href="/projects/{{ project.id }}" class="hover:text-[#0F172A] transition-colors transition-velocity truncate">{{ project.name }}</a>
+                        <span>/</span>
+                        <span class="text-[#0F172A] font-medium">Bugs</span>
+                    </nav>
+
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2 h-2 rounded-full bg-[#DC2626]" aria-hidden="true"></span>
+                        <h1 class="text-[28px] font-semibold tracking-[-0.02em] leading-[1.15] text-[#0F172A]">
+                            Bug reports
+                        </h1>
+                    </div>
+                    <p class="text-[14px] text-[#334155] mt-1">
+                        Log defects with reproduction steps, assign triage severity, and export Excel reports
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <a
+                        href="/projects/{{ project.id }}/bugs/export.xlsx"
+                        class="h-9 px-3.5 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#0F172A] text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-[#16A34A]"></i>
+                        <span>Export Excel</span>
+                    </a>
+
+                    <button
+                        type="button"
+                        onclick="openReportBugDrawer()"
+                        class="h-9 px-4 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[13px] font-medium inline-flex items-center gap-2 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Report bug</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary strip -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="text-[13px] text-[#334155] mb-2">Total bugs</div>
+                    <div class="text-[28px] font-semibold font-mono tabular-nums leading-none text-[#0F172A]">
+                        {{ total_bugs }}
+                    </div>
+                </div>
+
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="text-[13px] text-[#334155] mb-2">Open bugs</div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-[28px] font-semibold font-mono tabular-nums leading-none text-[#0F172A]">
+                            {{ open_bugs }}
+                        </span>
+                        <span class="w-1.5 h-1.5 rounded-full {% if open_bugs > 0 %}bg-[#DC2626]{% else %}bg-[#16A34A]{% endif %}" aria-hidden="true"></span>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="text-[13px] text-[#334155] mb-2">Critical / High open</div>
+                    <div class="text-[28px] font-semibold font-mono tabular-nums leading-none {% if critical_high_bugs > 0 %}text-[#DC2626]{% else %}text-[#0F172A]{% endif %}">
+                        {{ critical_high_bugs }}
+                    </div>
+                </div>
+
+                <div class="bg-white border border-[#E2E8F0] rounded-[12px] p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="text-[13px] text-[#334155] mb-2">Resolved</div>
+                    <div class="flex items-baseline gap-2">
+                        <span class="text-[28px] font-semibold font-mono tabular-nums leading-none text-[#0F172A]">
+                            {{ resolved_bugs }}
+                        </span>
+                        <span class="w-1.5 h-1.5 rounded-full bg-[#16A34A]" aria-hidden="true"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    {% set sev_qs = '&severity=' ~ severity_filter if severity_filter != 'all' else '' %}
+                    {% set mod_qs = '&module=' ~ module_filter if module_filter else '' %}
+                    {% for key, label in [('all', 'All'), ('open', 'Open'), ('todo', 'Todo'), ('in_progress', 'In progress'), ('done', 'Resolved')] %}
+                    <a
+                        href="/projects/{{ project.id }}/bugs?status={{ key }}{{ sev_qs }}{{ mod_qs }}"
+                        class="h-8 px-3 rounded-[8px] text-[13px] inline-flex items-center border transition-colors transition-velocity
+                        {% if status_filter == key %}
+                            bg-[#0F172A] border-[#0F172A] text-[#F8FAFC] font-medium
+                        {% else %}
+                            bg-white border-[#E2E8F0] text-[#334155] hover:text-[#0F172A] hover:bg-[#F1F5F9]
+                        {% endif %}"
+                    >
+                        <span>{{ label }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+
+                <form method="GET" action="/projects/{{ project.id }}/bugs" class="flex flex-wrap items-center gap-2">
+                    <input type="hidden" name="status" value="{{ status_filter }}">
+                    <select
+                        name="severity"
+                        aria-label="Filter by severity"
+                        onchange="this.form.submit()"
+                        class="h-8 bg-white border border-[#E2E8F0] rounded-[8px] px-3 text-[13px] text-[#0F172A] focus:border-[#7C3AED] focus:outline-none"
+                    >
+                        <option value="all" {% if severity_filter == 'all' %}selected{% endif %}>All severities</option>
+                        <option value="critical" {% if severity_filter == 'critical' %}selected{% endif %}>Critical</option>
+                        <option value="high" {% if severity_filter == 'high' %}selected{% endif %}>High</option>
+                        <option value="medium" {% if severity_filter == 'medium' %}selected{% endif %}>Medium</option>
+                        <option value="low" {% if severity_filter == 'low' %}selected{% endif %}>Low</option>
+                    </select>
+
+                    {% if modules|length > 1 or module_filter %}
+                    <select
+                        name="module"
+                        aria-label="Filter by module"
+                        onchange="this.form.submit()"
+                        class="h-8 bg-white border border-[#E2E8F0] rounded-[8px] px-3 text-[13px] text-[#0F172A] focus:border-[#7C3AED] focus:outline-none"
+                    >
+                        <option value="">All modules</option>
+                        {% for m in modules %}
+                        <option value="{{ m }}" {% if module_filter == m %}selected{% endif %}>{{ m }}</option>
+                        {% endfor %}
+                    </select>
+                    {% endif %}
+                </form>
+            </div>
+
+            <!-- Bug List -->
+            {% if bugs %}
+            <div class="space-y-3">
+                {% for bug in bugs %}
+                {% set sev = bug.severity or 'medium' %}
+                <article class="min-w-0 bg-white border {% if bug.status != 'done' and sev in ('critical', 'high') %}border-[#DC2626]/35{% else %}border-[#E2E8F0]{% endif %} rounded-[12px] p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4 mb-4">
+                        <div class="min-w-0 flex-1 space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="w-1.5 h-1.5 rounded-full shrink-0
+                                    {% if bug.status == 'done' %}bg-[#16A34A]
+                                    {% elif bug.status == 'in_progress' %}bg-[#7C3AED]
+                                    {% else %}bg-[#DC2626]{% endif %}" aria-hidden="true"></span>
+
+                                <span class="text-[12px] font-mono tabular-nums text-[#64748B]">BUG-{{ bug.id }}</span>
+
+                                <h2 class="text-[15px] font-semibold text-[#0F172A] break-words">{{ bug.title }}</h2>
+
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[12px] font-medium
+                                    {% if bug.status == 'done' %}bg-[#16A34A]/10 text-[#15803D]
+                                    {% elif bug.status == 'in_progress' %}bg-[#7C3AED]/10 text-[#7C3AED]
+                                    {% else %}bg-[#F1F5F9] text-[#334155]{% endif %}"
+                                >
+                                    {{ 'Resolved' if bug.status == 'done' else ('In progress' if bug.status == 'in_progress' else 'Todo') }}
+                                </span>
+
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-[4px] text-[12px] font-medium
+                                    {% if sev == 'critical' %}bg-[#DC2626] text-white
+                                    {% elif sev == 'high' %}bg-[#DC2626]/10 text-[#DC2626]
+                                    {% elif sev == 'medium' %}bg-[#F59E0B]/15 text-[#B45309]
+                                    {% else %}bg-[#F8FAFC] border border-[#E2E8F0] text-[#334155]{% endif %}"
+                                >
+                                    Severity: {{ sev|capitalize }}
+                                </span>
+
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#334155]">
+                                    Priority: {{ bug.priority|capitalize }}
+                                </span>
+
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-[4px] bg-[#F8FAFC] border border-[#E2E8F0] text-[12px] text-[#334155]">
+                                    {{ bug.module or 'General' }}
+                                </span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#64748B]">
+                                {% if bug.environment %}
+                                <span class="font-mono">Env: {{ bug.environment }}</span>
+                                {% endif %}
+                                <span>Assignee: <span class="text-[#0F172A] font-medium">{{ bug.assignee.username if bug.assignee else 'Unassigned' }}</span></span>
+                                <span>Reporter: {{ bug.creator.username if bug.creator else 'Unknown' }}</span>
+                                {% if bug.parent_task %}
+                                <a href="/projects/{{ project.id }}" class="text-[#7C3AED] hover:underline font-medium">
+                                    Task: {{ bug.parent_task.title }}
+                                </a>
+                                {% endif %}
+                                {% if bug.source_test_case %}
+                                <a href="/projects/{{ project.id }}/test-cases" class="font-mono text-[#0E7490] hover:underline">
+                                    TC-{{ bug.source_test_case.id }}
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button
+                                type="button"
+                                onclick="openEditBugModal(this)"
+                                data-bug-id="{{ bug.id }}"
+                                data-bug-title="{{ bug.title }}"
+                                data-bug-status="{{ bug.status }}"
+                                data-bug-severity="{{ sev }}"
+                                data-bug-priority="{{ bug.priority }}"
+                                data-bug-module="{{ bug.module or 'General' }}"
+                                data-bug-env="{{ bug.environment or '' }}"
+                                data-bug-steps="{{ bug.steps_to_reproduce or '' }}"
+                                data-bug-expected="{{ bug.expected_result or '' }}"
+                                data-bug-actual="{{ bug.actual_result or '' }}"
+                                data-bug-assignee="{{ bug.assignee_id or '' }}"
+                                data-bug-task="{{ bug.parent_task_id or '' }}"
+                                data-bug-tc="{{ bug.source_test_case_id or '' }}"
+                                class="h-8 px-3 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors transition-velocity"
+                            >
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                <span>Triage / Edit</span>
+                            </button>
+
+                            {% if current_user.id == bug.created_by or current_user.id == project.owner_id %}
+                            <form method="POST" action="/tasks/{{ bug.id }}/delete" onsubmit="return confirm('Delete this bug report?')">
+                                <input type="hidden" name="next" value="/projects/{{ project.id }}/bugs">
+                                <button
+                                    type="submit"
+                                    aria-label="Delete bug"
+                                    class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] hover:bg-[#DC2626]/10 border border-[#E2E8F0] hover:border-[#DC2626]/30 flex items-center justify-center text-[#64748B] hover:text-[#DC2626] transition-colors transition-velocity"
+                                >
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if bug.steps_to_reproduce or bug.expected_result or bug.actual_result %}
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 py-3.5 border-y border-[#E2E8F0] text-[13px] min-w-0">
+                        <div class="min-w-0">
+                            <div class="text-[12px] font-medium text-[#64748B] mb-1">Steps to reproduce</div>
+                            <div class="text-[#334155] whitespace-pre-line break-words leading-5">{{ bug.steps_to_reproduce or 'Not specified' }}</div>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[12px] font-medium text-[#64748B] mb-1">Expected result</div>
+                            <div class="text-[#334155] whitespace-pre-line break-words leading-5">{{ bug.expected_result or 'Not specified' }}</div>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-[12px] font-medium text-[#64748B] mb-1">Actual result</div>
+                            <div class="text-[#0F172A] whitespace-pre-line break-words leading-5">{{ bug.actual_result or 'Not specified' }}</div>
+                        </div>
+                    </div>
+                    {% elif bug.description %}
+                    <div class="py-3.5 border-y border-[#E2E8F0] text-[13px] text-[#334155] whitespace-pre-line break-words leading-5">
+                        {{ bug.description }}
+                    </div>
+                    {% endif %}
+
+                    <div class="pt-3 flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#64748B]">
+                        <span class="font-mono tabular-nums">
+                            Reported {{ bug.created_at.strftime('%d %b %Y %H:%M') }}
+                        </span>
+
+                        {% if bug.bug_attachments %}
+                        <div class="flex flex-wrap items-center gap-2">
+                            {% for att in bug.bug_attachments %}
+                            <a
+                                href="/bug-attachments/{{ att.id }}"
+                                target="_blank"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#7C3AED]/40 text-[#334155] hover:text-[#0F172A]"
+                            >
+                                <i data-lucide="{% if att.is_image %}image{% elif att.is_video %}film{% else %}file-text{% endif %}" class="w-3.5 h-3.5 text-[#0E7490]"></i>
+                                <span class="truncate max-w-[180px]">{{ att.original_name }}</span>
+                            </a>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="bg-white border border-[#E2E8F0] rounded-[12px] py-16 px-6 text-center shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div class="w-10 h-10 rounded-[8px] bg-[#DC2626]/10 border border-[#DC2626]/20 flex items-center justify-center mx-auto mb-4 text-[#DC2626]">
+                    <i data-lucide="bug" class="w-4 h-4"></i>
+                </div>
+                <h2 class="text-[16px] font-semibold text-[#0F172A] mb-1.5">
+                    {% if status_filter != 'all' or severity_filter != 'all' or module_filter %}
+                        No matching bug reports
+                    {% else %}
+                        No bugs reported yet
+                    {% endif %}
+                </h2>
+                <p class="text-[13px] text-[#334155] max-w-sm mx-auto mb-6">
+                    Testers can report defects directly here or from any failed test case, and export the report to Excel
+                </p>
+                <button
+                    type="button"
+                    onclick="openReportBugDrawer()"
+                    class="h-9 px-4 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium inline-flex items-center gap-2 transition-colors transition-velocity"
+                >
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Report bug</span>
+                </button>
+            </div>
+            {% endif %}
+
+        </div>
+    </main>
+
+    <!-- Overlay -->
+    <div id="bugOverlay" onclick="closeAllBugModals()" class="fixed inset-0 bg-[#0F172A]/45 z-40 hidden"></div>
+
+    <!-- Report Bug Drawer -->
+    <aside
+        id="reportBugDrawer"
+        class="fixed top-0 right-0 translate-x-full w-full max-w-[460px] h-full bg-white border-l border-[#E2E8F0] shadow-[0_16px_40px_rgba(15,23,42,0.12)] z-50 transition-transform duration-200 ease-velocity overflow-y-auto"
+    >
+        <div class="p-6">
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#E2E8F0]">
+                <h2 class="text-[16px] font-semibold text-[#0F172A]">Report a bug</h2>
+                <button type="button" onclick="closeReportBugDrawer()" aria-label="Close drawer" class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form method="POST" action="/projects/{{ project.id }}/bugs/create" enctype="multipart/form-data" class="space-y-4">
+                <div class="space-y-1.5">
+                    <label for="bug-title" class="block text-[13px] font-medium text-[#334155]">Bug summary</label>
+                    <input id="bug-title" type="text" name="title" required placeholder="Login returns 500 when password has spaces" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="bug-severity" class="block text-[13px] font-medium text-[#334155]">Severity</label>
+                        <select id="bug-severity" name="severity" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="bug-priority" class="block text-[13px] font-medium text-[#334155]">Priority</label>
+                        <select id="bug-priority" name="priority" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="bug-module" class="block text-[13px] font-medium text-[#334155]">Module</label>
+                        <input id="bug-module" type="text" name="module" value="General" placeholder="Auth, Board, API" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="bug-env" class="block text-[13px] font-medium text-[#334155]">Environment / Build</label>
+                        <input id="bug-env" type="text" name="environment" placeholder="Chrome 130 · v1.2" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="bug-assignee" class="block text-[13px] font-medium text-[#334155]">Assign to</label>
+                    <select id="bug-assignee" name="assignee_id" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                        <option value="">Unassigned</option>
+                        {% for member in members %}
+                        <option value="{{ member.id }}">{{ member.username }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="bug-task" class="block text-[13px] font-medium text-[#334155]">Affected task</label>
+                        <select id="bug-task" name="parent_task_id" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                            <option value="">None</option>
+                            {% for t in tasks %}
+                            <option value="{{ t.id }}">{{ t.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="bug-tc" class="block text-[13px] font-medium text-[#334155]">Related test case</label>
+                        <select id="bug-tc" name="source_test_case_id" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                            <option value="">None</option>
+                            {% for tc in test_cases %}
+                            <option value="{{ tc.id }}">TC-{{ tc.id }} · {{ tc.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="bug-steps" class="block text-[13px] font-medium text-[#334155]">Steps to reproduce</label>
+                    <textarea id="bug-steps" name="steps_to_reproduce" rows="3" placeholder="1. Open /login&#10;2. Enter credentials with trailing space" class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none resize-none"></textarea>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="bug-expected" class="block text-[13px] font-medium text-[#334155]">Expected result</label>
+                    <textarea id="bug-expected" name="expected_result" rows="2" placeholder="Validation message shown" class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none resize-none"></textarea>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="bug-actual" class="block text-[13px] font-medium text-[#334155]">Actual result</label>
+                    <textarea id="bug-actual" name="actual_result" rows="2" placeholder="HTTP 500 error page shown" class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none resize-none"></textarea>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="bug-attachments" class="block text-[13px] font-medium text-[#334155]">Attachments (screenshots, videos, logs)</label>
+                    <input id="bug-attachments" type="file" name="attachments" multiple accept="image/*,video/*,.log,.txt,.json,.csv" class="w-full text-[13px] text-[#334155] file:mr-3 file:py-2 file:px-3 file:rounded-[6px] file:border file:border-[#E2E8F0] file:bg-[#F8FAFC] file:text-[13px] file:font-medium file:text-[#0F172A]">
+                </div>
+
+                <button type="submit" class="w-full h-10 mt-2 bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium rounded-[8px] transition-colors transition-velocity">
+                    Submit bug report
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Triage / Edit Bug Modal -->
+    <div id="editBugModal" onclick="closeAllBugModals()" class="fixed inset-0 bg-[#0F172A]/45 z-50 hidden items-center justify-center p-4 overflow-y-auto">
+        <div onclick="event.stopPropagation();" class="bg-white border border-[#E2E8F0] rounded-[14px] w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 shadow-[0_20px_48px_rgba(15,23,42,0.18)]">
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#E2E8F0]">
+                <h2 id="editBugHeading" class="text-[18px] font-semibold text-[#0F172A]">Triage bug</h2>
+                <button type="button" onclick="closeEditBugModal()" aria-label="Close modal" class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="editBugForm" method="POST" enctype="multipart/form-data" class="space-y-4">
+                <div class="space-y-1.5">
+                    <label for="eb-title" class="block text-[13px] font-medium text-[#334155]">Bug summary</label>
+                    <input id="eb-title" type="text" name="title" required class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="eb-status" class="block text-[13px] font-medium text-[#334155]">Status</label>
+                        <select id="eb-status" name="status" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                            <option value="todo">Todo</option>
+                            <option value="in_progress">In progress</option>
+                            <option value="done">Resolved (Done)</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="eb-severity" class="block text-[13px] font-medium text-[#334155]">Severity</label>
+                        <select id="eb-severity" name="severity" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="eb-priority" class="block text-[13px] font-medium text-[#334155]">Priority</label>
+                        <select id="eb-priority" name="priority" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="eb-module" class="block text-[13px] font-medium text-[#334155]">Module</label>
+                        <input id="eb-module" type="text" name="module" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="eb-env" class="block text-[13px] font-medium text-[#334155]">Environment</label>
+                        <input id="eb-env" type="text" name="environment" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="eb-assignee" class="block text-[13px] font-medium text-[#334155]">Assignee</label>
+                        <select id="eb-assignee" name="assignee_id" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                            <option value="">Unassigned</option>
+                            {% for member in members %}
+                            <option value="{{ member.id }}">{{ member.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="eb-task" class="block text-[13px] font-medium text-[#334155]">Affected task</label>
+                        <select id="eb-task" name="parent_task_id" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                            <option value="">None</option>
+                            {% for t in tasks %}
+                            <option value="{{ t.id }}">{{ t.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="eb-tc" class="block text-[13px] font-medium text-[#334155]">Related test case</label>
+                        <select id="eb-tc" name="source_test_case_id" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                            <option value="">None</option>
+                            {% for tc in test_cases %}
+                            <option value="{{ tc.id }}">TC-{{ tc.id }} · {{ tc.title }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="eb-steps" class="block text-[13px] font-medium text-[#334155]">Steps to reproduce</label>
+                    <textarea id="eb-steps" name="steps_to_reproduce" rows="3" class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none resize-none"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="eb-expected" class="block text-[13px] font-medium text-[#334155]">Expected result</label>
+                        <textarea id="eb-expected" name="expected_result" rows="2" class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none resize-none"></textarea>
+                    </div>
+                    <div class="space-y-1.5">
+                        <label for="eb-actual" class="block text-[13px] font-medium text-[#334155]">Actual result</label>
+                        <textarea id="eb-actual" name="actual_result" rows="2" class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none resize-none"></textarea>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="eb-attachments" class="block text-[13px] font-medium text-[#334155]">Add attachments</label>
+                    <input id="eb-attachments" type="file" name="attachments" multiple accept="image/*,video/*,.log,.txt,.json,.csv" class="w-full text-[13px] text-[#334155] file:mr-3 file:py-2 file:px-3 file:rounded-[6px] file:border file:border-[#E2E8F0] file:bg-[#F8FAFC] file:text-[13px] file:font-medium file:text-[#0F172A]">
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditBugModal()" class="h-10 px-4 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[14px] font-medium text-[#334155]">Cancel</button>
+                    <button type="submit" class="h-10 px-5 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium">Save changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function openReportBugDrawer() {
+    document.getElementById('reportBugDrawer').classList.remove('translate-x-full');
+    document.getElementById('bugOverlay').classList.remove('hidden');
+}
+function closeReportBugDrawer() {
+    document.getElementById('reportBugDrawer').classList.add('translate-x-full');
+    document.getElementById('bugOverlay').classList.add('hidden');
+}
+function openEditBugModal(btn) {
+    const id = btn.dataset.bugId;
+    document.getElementById('editBugForm').action = `/bugs/${id}/update`;
+    document.getElementById('editBugHeading').textContent = `Triage BUG-${id}`;
+    document.getElementById('eb-title').value = btn.dataset.bugTitle;
+    document.getElementById('eb-status').value = btn.dataset.bugStatus;
+    document.getElementById('eb-severity').value = btn.dataset.bugSeverity;
+    document.getElementById('eb-priority').value = btn.dataset.bugPriority;
+    document.getElementById('eb-module').value = btn.dataset.bugModule;
+    document.getElementById('eb-env').value = btn.dataset.bugEnv;
+    document.getElementById('eb-steps').value = btn.dataset.bugSteps;
+    document.getElementById('eb-expected').value = btn.dataset.bugExpected;
+    document.getElementById('eb-actual').value = btn.dataset.bugActual;
+    document.getElementById('eb-assignee').value = btn.dataset.bugAssignee;
+    document.getElementById('eb-task').value = btn.dataset.bugTask;
+    document.getElementById('eb-tc').value = btn.dataset.bugTc;
+    document.getElementById('eb-attachments').value = '';
+
+    const modal = document.getElementById('editBugModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    document.getElementById('bugOverlay').classList.remove('hidden');
+}
+function closeEditBugModal() {
+    const modal = document.getElementById('editBugModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.getElementById('bugOverlay').classList.add('hidden');
+}
+function closeAllBugModals() {
+    closeReportBugDrawer();
+    closeEditBugModal();
+}
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAllBugModals();
+});
+</script>
+{% endblock %}

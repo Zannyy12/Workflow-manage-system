@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Velocity — {% block title %}{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='velocity-logo-mark.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            violet: '#7C3AED',
+                            violetHover: '#6D28D9',
+                            navy: '#0F172A',
+                            cyan: '#22D3EE',
+                            cyanText: '#0E7490',
+                            cloud: '#F8FAFC',
+                            mist: '#E2E8F0',
+                            slate: '#334155',
+                            passed: '#16A34A',
+                            amber: '#F59E0B',
+                            blocked: '#DC2626',
+                        }
+                    },
+                    transitionTimingFunction: {
+                        velocity: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        :root {
+            color-scheme: light;
+            --ease-velocity: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .transition-velocity {
+            transition-timing-function: var(--ease-velocity);
+            transition-duration: 150ms;
+        }
+
+        :focus-visible {
+            outline: 2px solid #7C3AED;
+            outline-offset: 2px;
+        }
+
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: #CBD5E1 #F8FAFC;
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #F8FAFC;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 6px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+    </style>
+</head>
+<body class="bg-[#F8FAFC] text-[#0F172A] min-h-screen font-sans selection:bg-[#7C3AED]/15 selection:text-[#0F172A]">
+    {% block content %}{% endblock %}
+    <script>
+        function initIcons() {
+            if (window.lucide) {
+                lucide.createIcons({
+                    attrs: {
+                        'stroke-width': 1.5
+                    }
+                });
+            }
+        }
+
+        initIcons();
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById("sidebar");
+            const overlay = document.getElementById("sidebarOverlay");
+            if (sidebar) sidebar.classList.toggle("-translate-x-full");
+            if (overlay) overlay.classList.toggle("hidden");
+        }
+
+        function closeSidebar() {
+            const sidebar = document.getElementById("sidebar");
+            const overlay = document.getElementById("sidebarOverlay");
+            if (sidebar) sidebar.classList.add("-translate-x-full");
+            if (overlay) overlay.classList.add("hidden");
+        }
+    </script>
+</body>
+</html>

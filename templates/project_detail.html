@@ -1,0 +1,696 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+
+    {% include "sidebar.html" %}
+    {% include "flash.html" %}
+
+    <!-- Main content -->
+    <main class="flex-1 md:ml-60 min-w-0 overflow-x-hidden">
+        <div class="max-w-[1440px] mx-auto px-6 md:px-8 py-6 pt-20 md:py-8">
+
+            <!-- Header -->
+            <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 pb-6 mb-6 border-b border-[#E2E8F0]">
+                <div class="min-w-0">
+                    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-[13px] text-[#64748B] mb-2">
+                        <a href="/projects" class="hover:text-[#0F172A] transition-colors transition-velocity">Projects</a>
+                        <span>/</span>
+                        <span class="text-[#0F172A] font-medium truncate">{{ project.name }}</span>
+                    </nav>
+
+                    <h1 class="text-[28px] font-semibold tracking-[-0.02em] leading-[1.15] text-[#0F172A]">
+                        {{ project.name }}
+                    </h1>
+
+                    <p class="text-[14px] text-[#334155] mt-1.5 max-w-2xl">
+                        {{ project.description or "No project description" }}
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-4 mt-3 text-[12px] font-mono tabular-nums text-[#64748B]">
+                        <span>{{ todo_tasks|length }} todo</span>
+                        <span class="text-[#7C3AED]">{{ in_progress_tasks|length }} in progress</span>
+                        <span class="text-[#16A34A]">{{ done_tasks|length }} done</span>
+                    </div>
+                </div>
+
+                <!-- Action bar -->
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        onclick="openMembersDrawer()"
+                        class="h-9 px-3.5 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[13px] font-medium text-[#0F172A] inline-flex items-center gap-2 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors transition-velocity"
+                    >
+                        <i data-lucide="users" class="w-4 h-4 text-[#64748B]"></i>
+                        <span>Members</span>
+                        <span class="font-mono tabular-nums text-[#64748B]">{{ members|length }}</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onclick="openTaskDrawer()"
+                        class="h-9 px-4 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[13px] font-medium inline-flex items-center gap-2 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>New task</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kanban board -->
+            {% import 'task_card.html' as task_utils %}
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-4 items-start min-w-0">
+
+                <!-- Todo -->
+                <section
+                    class="min-w-0 bg-[#F1F5F9] border border-[#E2E8F0] rounded-[12px] p-4 min-h-[280px] transition-colors transition-velocity"
+                    ondragover="allowDrop(event)"
+                    ondragenter="dragEnterColumn(event)"
+                    ondragleave="dragLeaveColumn(event)"
+                    ondrop="drop(event, 'todo')"
+                >
+                    <div class="flex items-center justify-between mb-4 px-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#64748B]" aria-hidden="true"></span>
+                            <h2 class="text-[14px] font-semibold text-[#0F172A]">Todo</h2>
+                        </div>
+                        <span class="text-[12px] font-mono tabular-nums text-[#64748B]">
+                            {{ todo_tasks|length }}
+                        </span>
+                    </div>
+                    {{ task_utils.render_task_card(todo_tasks, now, current_user, project, open_bugs_by_task) }}
+                </section>
+
+                <!-- In progress -->
+                <section
+                    class="min-w-0 bg-[#F1F5F9] border border-[#E2E8F0] rounded-[12px] p-4 min-h-[280px] transition-colors transition-velocity"
+                    ondragover="allowDrop(event)"
+                    ondragenter="dragEnterColumn(event)"
+                    ondragleave="dragLeaveColumn(event)"
+                    ondrop="drop(event, 'in_progress')"
+                >
+                    <div class="flex items-center justify-between mb-4 px-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" aria-hidden="true"></span>
+                            <h2 class="text-[14px] font-semibold text-[#0F172A]">In progress</h2>
+                        </div>
+                        <span class="text-[12px] font-mono tabular-nums text-[#64748B]">
+                            {{ in_progress_tasks|length }}
+                        </span>
+                    </div>
+                    {{ task_utils.render_task_card(in_progress_tasks, now, current_user, project, open_bugs_by_task) }}
+                </section>
+
+                <!-- Done -->
+                <section
+                    class="min-w-0 bg-[#F1F5F9] border border-[#E2E8F0] rounded-[12px] p-4 min-h-[280px] transition-colors transition-velocity"
+                    ondragover="allowDrop(event)"
+                    ondragenter="dragEnterColumn(event)"
+                    ondragleave="dragLeaveColumn(event)"
+                    ondrop="drop(event, 'done')"
+                >
+                    <div class="flex items-center justify-between mb-4 px-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#16A34A]" aria-hidden="true"></span>
+                            <h2 class="text-[14px] font-semibold text-[#0F172A]">Done</h2>
+                        </div>
+                        <span class="text-[12px] font-mono tabular-nums text-[#64748B]">
+                            {{ done_tasks|length }}
+                        </span>
+                    </div>
+                    {{ task_utils.render_task_card(done_tasks, now, current_user, project, open_bugs_by_task) }}
+                </section>
+
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Backdrop overlay for drawers & modal -->
+    <div
+        id="overlay"
+        onclick="closeAllDrawers()"
+        class="fixed inset-0 bg-[#0F172A]/40 z-40 hidden"
+    ></div>
+
+    <!-- Members Drawer -->
+    <aside
+        id="membersDrawer"
+        class="fixed top-0 left-0 -translate-x-full w-full max-w-[380px] h-full bg-white border-r border-[#E2E8F0] shadow-[0_16px_40px_rgba(15,23,42,0.12)] z-50 transition-transform duration-200 ease-velocity overflow-y-auto"
+    >
+        <div class="p-6">
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#E2E8F0]">
+                <div>
+                    <h2 class="text-[16px] font-semibold text-[#0F172A]">Team members</h2>
+                    <p class="text-[12px] font-mono tabular-nums text-[#64748B] mt-0.5">{{ members|length }} total</p>
+                </div>
+
+                <button
+                    type="button"
+                    onclick="closeMembersDrawer()"
+                    aria-label="Close members drawer"
+                    class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center transition-colors transition-velocity"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Member list -->
+            <div class="space-y-2 mb-6">
+                {% for member in members %}
+                <div class="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] p-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-8 h-8 rounded-[6px] bg-[#0F172A] flex items-center justify-center text-[12px] font-medium text-[#F8FAFC] shrink-0">
+                            {{ member.username[0]|upper }}
+                        </div>
+
+                        <div class="min-w-0">
+                            <div class="text-[14px] font-medium text-[#0F172A] truncate">
+                                {{ member.username }}
+                            </div>
+                            <div class="text-[12px] text-[#64748B]">
+                                {% if member.id == project.owner_id %}
+                                    Owner
+                                {% else %}
+                                    Member
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if current_user.id == project.owner_id and member.id != project.owner_id %}
+                    <form
+                        method="POST"
+                        action="/projects/{{ project.id }}/remove-member/{{ member.id }}"
+                        onsubmit="return confirm('Remove this member from the project?')"
+                    >
+                        <button
+                            type="submit"
+                            aria-label="Remove {{ member.username }}"
+                            class="w-8 h-8 rounded-[6px] bg-white hover:bg-[#DC2626]/10 border border-[#E2E8F0] hover:border-[#DC2626]/30 flex items-center justify-center text-[#64748B] hover:text-[#DC2626] transition-colors transition-velocity"
+                        >
+                            <i data-lucide="user-minus" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Add member -->
+            {% if current_user.id == project.owner_id %}
+            <form
+                method="POST"
+                action="/projects/{{ project.id }}/add-member"
+                class="pt-5 border-t border-[#E2E8F0] space-y-3"
+            >
+                <label for="add-member-username" class="block text-[13px] font-medium text-[#334155]">
+                    Invite member
+                </label>
+                <input
+                    id="add-member-username"
+                    type="text"
+                    name="username"
+                    required
+                    placeholder="Username or email"
+                    class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                >
+                <button
+                    type="submit"
+                    class="w-full h-10 bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium rounded-[8px] transition-colors transition-velocity"
+                >
+                    Add member
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </aside>
+
+    <!-- Create Task Drawer -->
+    <aside
+        id="taskDrawer"
+        class="fixed top-0 right-0 translate-x-full w-full max-w-[380px] h-full bg-white border-l border-[#E2E8F0] shadow-[0_16px_40px_rgba(15,23,42,0.12)] z-50 transition-transform duration-200 ease-velocity overflow-y-auto"
+    >
+        <div class="p-6">
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#E2E8F0]">
+                <h2 class="text-[16px] font-semibold text-[#0F172A]">New task</h2>
+
+                <button
+                    type="button"
+                    onclick="closeTaskDrawer()"
+                    aria-label="Close task drawer"
+                    class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center transition-colors transition-velocity"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form
+                method="POST"
+                action="/projects/{{ project.id }}/create-task"
+                class="space-y-4"
+            >
+                <input type="hidden" name="timezone" id="timezone">
+
+                <div class="space-y-1.5">
+                    <label for="create-task-title" class="block text-[13px] font-medium text-[#334155]">
+                        Title
+                    </label>
+                    <input
+                        id="create-task-title"
+                        type="text"
+                        name="title"
+                        required
+                        placeholder="Task summary"
+                        class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                    >
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="create-task-type" class="block text-[13px] font-medium text-[#334155]">
+                            Type
+                        </label>
+                        <select
+                            id="create-task-type"
+                            name="task_type"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="task" selected>Task</option>
+                            <option value="story">Story</option>
+                            <option value="bug">Bug</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="create-task-severity" class="block text-[13px] font-medium text-[#334155]">
+                            Severity
+                        </label>
+                        <select
+                            id="create-task-severity"
+                            name="severity"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="create-task-priority" class="block text-[13px] font-medium text-[#334155]">
+                            Priority
+                        </label>
+                        <select
+                            id="create-task-priority"
+                            name="priority"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="create-task-assignee" class="block text-[13px] font-medium text-[#334155]">
+                            Assignee
+                        </label>
+                        <select
+                            id="create-task-assignee"
+                            name="assignee_id"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="">Unassigned</option>
+                            {% for member in members %}
+                            <option value="{{ member.id }}">{{ member.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="create-task-start" class="block text-[13px] font-medium text-[#334155]">
+                        Start date
+                    </label>
+                    <input
+                        id="create-task-start"
+                        type="datetime-local"
+                        name="start_date"
+                        class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[13px] font-mono text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                    >
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="create-task-due" class="block text-[13px] font-medium text-[#334155]">
+                        Due date
+                    </label>
+                    <input
+                        id="create-task-due"
+                        type="datetime-local"
+                        name="due_date"
+                        class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[13px] font-mono text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                    >
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="create-task-description" class="block text-[13px] font-medium text-[#334155]">
+                        Description
+                    </label>
+                    <textarea
+                        id="create-task-description"
+                        name="description"
+                        rows="4"
+                        placeholder="Details or acceptance notes"
+                        class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] placeholder:text-[#94A3B8] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity resize-none"
+                    ></textarea>
+                </div>
+
+                <button
+                    type="submit"
+                    class="w-full h-10 mt-2 bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium rounded-[8px] transition-colors transition-velocity"
+                >
+                    Create task
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Edit Task Modal -->
+    <div
+        id="editTaskModal"
+        onclick="closeAllDrawers()"
+        class="fixed inset-0 bg-[#0F172A]/45 z-50 hidden items-center justify-center p-4 overflow-y-auto"
+    >
+        <div
+            onclick="event.stopPropagation();"
+            class="bg-white border border-[#E2E8F0] rounded-[14px] w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 shadow-[0_20px_48px_rgba(15,23,42,0.18)]"
+        >
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#E2E8F0]">
+                <h2 class="text-[18px] font-semibold text-[#0F172A]">Edit task</h2>
+
+                <button
+                    type="button"
+                    onclick="closeEditTaskModal()"
+                    aria-label="Close edit task modal"
+                    class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center transition-colors transition-velocity"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form
+                id="editTaskForm"
+                method="POST"
+                class="space-y-4"
+            >
+                <input type="hidden" name="timezone" id="editTimezone">
+
+                <div class="space-y-1.5">
+                    <label for="editTitle" class="block text-[13px] font-medium text-[#334155]">Title</label>
+                    <input
+                        type="text"
+                        name="title"
+                        id="editTitle"
+                        required
+                        class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                    >
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="editTaskType" class="block text-[13px] font-medium text-[#334155]">Type</label>
+                        <select
+                            name="task_type"
+                            id="editTaskType"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="task">Task</option>
+                            <option value="story">Story</option>
+                            <option value="bug">Bug</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="editSeverity" class="block text-[13px] font-medium text-[#334155]">Severity</label>
+                        <select
+                            name="severity"
+                            id="editSeverity"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="editPriority" class="block text-[13px] font-medium text-[#334155]">Priority</label>
+                        <select
+                            name="priority"
+                            id="editPriority"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="editAssignee" class="block text-[13px] font-medium text-[#334155]">Assignee</label>
+                        <select
+                            name="assignee_id"
+                            id="editAssignee"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                            <option value="">Unassigned</option>
+                            {% for member in members %}
+                            <option value="{{ member.id }}">{{ member.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="space-y-1.5">
+                        <label for="editStartDate" class="block text-[13px] font-medium text-[#334155]">Start date</label>
+                        <input
+                            type="datetime-local"
+                            name="start_date"
+                            id="editStartDate"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[13px] font-mono text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label for="editDueDate" class="block text-[13px] font-medium text-[#334155]">Due date</label>
+                        <input
+                            type="datetime-local"
+                            name="due_date"
+                            id="editDueDate"
+                            class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[13px] font-mono text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity"
+                        >
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="editDescription" class="block text-[13px] font-medium text-[#334155]">Description</label>
+                    <textarea
+                        name="description"
+                        id="editDescription"
+                        rows="4"
+                        class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none transition-colors transition-velocity resize-none"
+                    ></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button
+                        type="button"
+                        onclick="closeEditTaskModal()"
+                        class="h-10 px-4 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[14px] font-medium text-[#334155] transition-colors transition-velocity"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        class="h-10 px-5 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium transition-colors transition-velocity"
+                    >
+                        Save changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function openEditTaskModal(
+    id,
+    title,
+    description,
+    priority,
+    taskType,
+    severity,
+    assignee,
+    startDate,
+    dueDate
+) {
+    document.getElementById('editTaskForm').action = `/tasks/${id}/edit`;
+    document.getElementById('editTitle').value = title;
+    document.getElementById('editDescription').value = description;
+    document.getElementById('editPriority').value = priority;
+    document.getElementById('editTaskType').value = taskType || 'task';
+    document.getElementById('editSeverity').value = severity || 'medium';
+    document.getElementById('editAssignee').value = assignee;
+    document.getElementById('editStartDate').value = startDate;
+    document.getElementById('editDueDate').value = dueDate;
+    document.getElementById('editTimezone').value =
+        Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+    const modal = document.getElementById('editTaskModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+
+    if (typeof initIcons === 'function') {
+        initIcons();
+    }
+    document.getElementById('overlay').classList.remove('hidden');
+}
+
+function closeEditTaskModal() {
+    const modal = document.getElementById('editTaskModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    document.getElementById('overlay').classList.add('hidden');
+}
+
+function openMembersDrawer() {
+    document.getElementById('membersDrawer').classList.remove('-translate-x-full');
+    document.getElementById('overlay').classList.remove('hidden');
+}
+
+function closeMembersDrawer() {
+    document.getElementById('membersDrawer').classList.add('-translate-x-full');
+    document.getElementById('overlay').classList.add('hidden');
+}
+
+function openTaskDrawer() {
+    document.getElementById('taskDrawer').classList.remove('translate-x-full');
+    document.getElementById('overlay').classList.remove('hidden');
+}
+
+function closeTaskDrawer() {
+    document.getElementById('taskDrawer').classList.add('translate-x-full');
+    document.getElementById('overlay').classList.add('hidden');
+}
+
+function closeAllDrawers() {
+    closeMembersDrawer();
+    closeTaskDrawer();
+    closeEditTaskModal();
+}
+
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+        closeAllDrawers();
+    }
+});
+
+document.getElementById("timezone").value =
+    Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+let draggedTaskId = null;
+
+function drag(event) {
+    const card = event.target.closest('[data-task-id]');
+    if (card) {
+        draggedTaskId = card.dataset.taskId;
+    }
+}
+
+function allowDrop(event) {
+    event.preventDefault();
+}
+
+function dragEnterColumn(event) {
+    const col = event.currentTarget;
+    col.classList.add('border-[#7C3AED]/50');
+}
+
+function dragLeaveColumn(event) {
+    const col = event.currentTarget;
+    if (!col.contains(event.relatedTarget)) {
+        col.classList.remove('border-[#7C3AED]/50');
+    }
+}
+
+function showGateError(message) {
+    const existing = document.getElementById('gateErrorToast');
+    if (existing) existing.remove();
+
+    const toast = document.createElement('div');
+    toast.id = 'gateErrorToast';
+    toast.setAttribute('role', 'alert');
+    toast.className = 'fixed top-4 right-4 z-[100] max-w-sm flex items-start gap-3 px-4 py-3 rounded-[10px] bg-white border border-[#DC2626]/35 shadow-[0_8px_24px_rgba(15,23,42,0.12)] cursor-pointer';
+    toast.onclick = () => toast.remove();
+
+    const dot = document.createElement('span');
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-[#DC2626] mt-1.5 shrink-0';
+
+    const text = document.createElement('div');
+    text.className = 'flex-1 text-[13px] leading-5 text-[#0F172A]';
+    text.textContent = message || 'Cannot move task to Done until linked test cases pass.';
+
+    toast.appendChild(dot);
+    toast.appendChild(text);
+    document.body.appendChild(toast);
+
+    setTimeout(() => {
+        if (toast.parentNode) toast.remove();
+    }, 4500);
+}
+
+function moveTaskStatus(taskId, newStatus, selectEl) {
+    const previousStatus = selectEl ? selectEl.dataset.currentStatus : null;
+
+    fetch(`/tasks/${taskId}/move`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            status: newStatus
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            if (selectEl && previousStatus) {
+                selectEl.value = previousStatus;
+            }
+            showGateError(data.error);
+        }
+    });
+}
+
+function drop(event, newStatus) {
+    event.preventDefault();
+    event.currentTarget.classList.remove('border-[#7C3AED]/50');
+    if (!draggedTaskId) return;
+
+    moveTaskStatus(draggedTaskId, newStatus, null);
+}
+</script>
+{% endblock %}

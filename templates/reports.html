@@ -1,0 +1,401 @@
+{% extends "base.html" %}
+
+{% block title %}{{ project.name }} — Reports{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+
+    {% include "sidebar.html" %}
+    {% include "flash.html" %}
+
+    <main class="flex-1 md:ml-60 min-w-0 overflow-x-hidden">
+        <div class="max-w-[1440px] mx-auto px-6 md:px-8 py-6 pt-20 md:py-8">
+
+            <!-- Header -->
+            <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 pb-6 mb-6 border-b border-[#E2E8F0]">
+                <div class="min-w-0">
+                    <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-[13px] text-[#64748B] mb-2">
+                        <a href="/projects" class="hover:text-[#0F172A] transition-colors transition-velocity">Projects</a>
+                        <span>/</span>
+                        <a href="/projects/{{ project.id }}" class="hover:text-[#0F172A] transition-colors transition-velocity truncate">{{ project.name }}</a>
+                        <span>/</span>
+                        <span class="text-[#0F172A] font-medium">Reports</span>
+                    </nav>
+
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-2 h-2 rounded-full bg-[#22D3EE]" aria-hidden="true"></span>
+                        <h1 class="text-[28px] font-semibold tracking-[-0.02em] leading-[1.15] text-[#0F172A]">
+                            Reports &amp; release readiness
+                        </h1>
+                    </div>
+                    <p class="text-[14px] text-[#334155] mt-1">
+                        Execution trends, module failure hotspots, tester productivity, and release sign-off exports
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <a
+                        href="/projects/{{ project.id }}/reports/export.csv"
+                        class="h-9 px-3 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#334155] hover:text-[#0F172A] text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Export CSV</span>
+                    </a>
+
+                    <a
+                        href="/projects/{{ project.id }}/reports/export.pdf"
+                        class="h-9 px-3 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[#334155] hover:text-[#0F172A] text-[13px] font-medium inline-flex items-center gap-1.5 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                        <span>Export PDF</span>
+                    </a>
+
+                    <button
+                        type="button"
+                        onclick="openSignoffModal()"
+                        class="h-9 px-4 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[13px] font-medium inline-flex items-center gap-2 transition-colors transition-velocity"
+                    >
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        <span>Record sign-off</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Release Readiness Indicator -->
+            <section class="bg-white border {% if report.readiness_level == 'ready' %}border-[#16A34A]/40{% elif report.readiness_level == 'warning' %}border-[#F59E0B]/40{% else %}border-[#DC2626]/35{% endif %} rounded-[12px] p-6 mb-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2.5 mb-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full
+                                {% if report.readiness_level == 'ready' %}bg-[#16A34A]
+                                {% elif report.readiness_level == 'warning' %}bg-[#F59E0B]
+                                {% else %}bg-[#DC2626]{% endif %}" aria-hidden="true"></span>
+                            <span class="text-[13px] font-semibold
+                                {% if report.readiness_level == 'ready' %}text-[#15803D]
+                                {% elif report.readiness_level == 'warning' %}text-[#B45309]
+                                {% else %}text-[#DC2626]{% endif %}">
+                                Release readiness: {{ report.readiness_status }}
+                            </span>
+                        </div>
+                        <p class="text-[16px] font-medium text-[#0F172A]">
+                            {{ report.readiness_summary }}
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0 font-mono tabular-nums text-[13px]">
+                        <div class="px-3.5 py-2.5 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]">
+                            <div class="text-[11px] font-sans text-[#64748B]">Pass rate</div>
+                            <div class="text-[18px] font-semibold text-[#0F172A]">{{ report.pass_rate }}%</div>
+                        </div>
+                        <div class="px-3.5 py-2.5 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]">
+                            <div class="text-[11px] font-sans text-[#64748B]">Blocked</div>
+                            <div class="text-[18px] font-semibold text-[#B45309]">{{ report.blocked_count }}</div>
+                        </div>
+                        <div class="px-3.5 py-2.5 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]">
+                            <div class="text-[11px] font-sans text-[#64748B]">High-prio fails</div>
+                            <div class="text-[18px] font-semibold text-[#DC2626]">{{ report.high_priority_failures }}</div>
+                        </div>
+                        <div class="px-3.5 py-2.5 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]">
+                            <div class="text-[11px] font-sans text-[#64748B]">Open bugs</div>
+                            <div class="text-[18px] font-semibold text-[#DC2626]">{{ report.open_bugs_count }}</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Pass-rate Trend Line Chart -->
+            <section class="bg-white border border-[#E2E8F0] rounded-[12px] p-6 mb-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-[16px] font-semibold text-[#0F172A]">Pass-rate trend over time</h2>
+                        <p class="text-[13px] text-[#64748B]">Daily verification pass percentage from execution history</p>
+                    </div>
+                    <span class="text-[12px] font-mono tabular-nums text-[#64748B]">{{ report.total_executions }} total executions</span>
+                </div>
+
+                {% if report.trend_points %}
+                    {% set pts = report.trend_points %}
+                    {% set n = pts|length %}
+                    {% set w = 760 %}
+                    {% set h = 210 %}
+                    {% set pad_l = 42 %}
+                    {% set pad_r = 20 %}
+                    {% set pad_t = 16 %}
+                    {% set pad_b = 30 %}
+                    {% set chart_w = w - pad_l - pad_r %}
+                    {% set chart_h = h - pad_t - pad_b %}
+
+                    <div class="w-full overflow-x-auto">
+                        <svg viewBox="0 0 {{ w }} {{ h }}" class="w-full min-w-[520px] h-[220px]" role="img" aria-label="Pass-rate trend chart">
+                            <!-- Gridlines -->
+                            {% for pct_val in [0, 50, 100] %}
+                                {% set y = pad_t + chart_h - (pct_val * chart_h / 100) %}
+                                <line x1="{{ pad_l }}" y1="{{ y }}" x2="{{ w - pad_r }}" y2="{{ y }}" stroke="#E2E8F0" stroke-width="1" />
+                                <text x="{{ pad_l - 8 }}" y="{{ y + 4 }}" text-anchor="end" fill="#64748B" font-size="11" font-family="JetBrains Mono, monospace">{{ pct_val }}%</text>
+                            {% endfor %}
+
+                            <!-- Polyline -->
+                            {% if n > 1 %}
+                            <polyline
+                                fill="none"
+                                stroke="#0E7490"
+                                stroke-width="2.5"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                points="{% for pt in pts %}{% set x = pad_l + (loop.index0 * chart_w / (n - 1)) %}{% set y = pad_t + chart_h - (pt.rate * chart_h / 100) %}{{ x|round(1) }},{{ y|round(1) }} {% endfor %}"
+                            />
+                            {% endif %}
+
+                            <!-- Data points & X labels -->
+                            {% for pt in pts %}
+                                {% if n == 1 %}
+                                    {% set x = pad_l + chart_w / 2 %}
+                                {% else %}
+                                    {% set x = pad_l + (loop.index0 * chart_w / (n - 1)) %}
+                                {% endif %}
+                                {% set y = pad_t + chart_h - (pt.rate * chart_h / 100) %}
+                                <circle cx="{{ x|round(1) }}" cy="{{ y|round(1) }}" r="4.5" fill="#7C3AED" stroke="#FFFFFF" stroke-width="1.5">
+                                    <title>{{ pt.label }}: {{ pt.rate }}% ({{ pt.passed }}/{{ pt.total }} passed)</title>
+                                </circle>
+                                <text x="{{ x|round(1) }}" y="{{ h - 8 }}" text-anchor="middle" fill="#64748B" font-size="11" font-family="JetBrains Mono, monospace">{{ pt.label }}</text>
+                            {% endfor %}
+                        </svg>
+                    </div>
+                {% else %}
+                <div class="py-10 text-center rounded-[8px] bg-[#F8FAFC] border border-dashed border-[#E2E8F0] text-[13px] text-[#64748B]">
+                    Run verifications on test cases to generate the pass-rate trend line
+                </div>
+                {% endif %}
+            </section>
+
+            <!-- Hotspots & Tester Productivity -->
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6 items-start">
+
+                <!-- Failure hotspots by module -->
+                <section class="bg-white border border-[#E2E8F0] rounded-[12px] p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-[16px] font-semibold text-[#0F172A]">Failure hotspots by module</h2>
+                        <span class="text-[12px] font-mono text-[#64748B]">{{ report.module_hotspots|length }} modules</span>
+                    </div>
+
+                    {% if report.module_hotspots %}
+                    <div class="space-y-3">
+                        {% for m in report.module_hotspots %}
+                        <div class="p-3 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]">
+                            <div class="flex items-center justify-between text-[13px] mb-1.5">
+                                <span class="font-semibold text-[#0F172A]">{{ m.module }}</span>
+                                <span class="font-mono tabular-nums text-[12px] text-[#334155]">
+                                    <span class="{% if m.total_failures > 0 %}text-[#DC2626]{% else %}text-[#64748B]{% endif %}">{{ m.total_failures }} failure runs</span>
+                                    · {{ m.test_count }} tests
+                                </span>
+                            </div>
+                            {% set fail_pct = ((m.current_failed * 100) // m.test_count) if m.test_count else 0 %}
+                            <div class="h-1.5 w-full bg-[#E2E8F0] rounded-[4px] overflow-hidden">
+                                <div class="h-full bg-[#DC2626]" style="width: {{ fail_pct }}%;"></div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-[13px] text-[#64748B]">No module data yet</p>
+                    {% endif %}
+                </section>
+
+                <!-- Tester productivity -->
+                <section class="bg-white border border-[#E2E8F0] rounded-[12px] p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-[16px] font-semibold text-[#0F172A]">Tester productivity</h2>
+                        <span class="text-[12px] font-mono text-[#64748B]">Executions per person</span>
+                    </div>
+
+                    {% if report.tester_stats %}
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-[13px]">
+                            <thead>
+                                <tr class="border-b border-[#E2E8F0] text-[12px] font-medium text-[#64748B]">
+                                    <th class="py-2 pr-3">Tester</th>
+                                    <th class="py-2 px-3 text-right">Runs</th>
+                                    <th class="py-2 px-3 text-right">Passed</th>
+                                    <th class="py-2 px-3 text-right">Failed</th>
+                                    <th class="py-2 pl-3 text-right">Pass rate</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-[#E2E8F0] font-mono tabular-nums">
+                                {% for t in report.tester_stats %}
+                                <tr>
+                                    <td class="py-2.5 pr-3 font-sans font-medium text-[#0F172A]">{{ t.username }}</td>
+                                    <td class="py-2.5 px-3 text-right text-[#0F172A]">{{ t.total }}</td>
+                                    <td class="py-2.5 px-3 text-right text-[#16A34A]">{{ t.passed }}</td>
+                                    <td class="py-2.5 px-3 text-right text-[#DC2626]">{{ t.failed }}</td>
+                                    <td class="py-2.5 pl-3 text-right text-[#0E7490]">{{ t.pass_rate }}%</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-[13px] text-[#64748B]">No test executions recorded yet</p>
+                    {% endif %}
+                </section>
+
+            </div>
+
+            <!-- Most-failing test cases & Open bugs -->
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mb-6 items-start">
+
+                <section class="bg-white border border-[#E2E8F0] rounded-[12px] p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <h2 class="text-[16px] font-semibold text-[#0F172A] mb-4">Most-failing test cases</h2>
+                    {% if report.most_failing %}
+                    <div class="divide-y divide-[#E2E8F0]">
+                        {% for item in report.most_failing %}
+                        <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <a href="/projects/{{ project.id }}/test-cases" class="text-[14px] font-medium text-[#0F172A] hover:text-[#7C3AED] truncate block">
+                                    TC-{{ item.tc.id }} · {{ item.tc.title }}
+                                </a>
+                                <div class="text-[12px] text-[#64748B]">{{ item.tc.module or 'General' }} · Priority: {{ item.tc.priority }}</div>
+                            </div>
+                            <span class="font-mono tabular-nums text-[12px] text-[#DC2626] shrink-0">
+                                {{ item.fail_runs }} / {{ item.total_runs }} fails
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-[13px] text-[#64748B]">No failed test executions recorded</p>
+                    {% endif %}
+                </section>
+
+                <section class="bg-white border border-[#E2E8F0] rounded-[12px] p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <h2 class="text-[16px] font-semibold text-[#0F172A]">Open bugs</h2>
+                        <div class="flex items-center gap-3 text-[12px]">
+                            <a href="/projects/{{ project.id }}/bugs/export.xlsx" class="font-medium text-[#16A34A] hover:underline">Export Excel</a>
+                            <a href="/projects/{{ project.id }}/bugs" class="font-medium text-[#7C3AED] hover:underline">Manage bugs</a>
+                        </div>
+                    </div>
+                    {% if report.open_bugs %}
+                    <div class="divide-y divide-[#E2E8F0]">
+                        {% for bug in report.open_bugs %}
+                        <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <a href="/projects/{{ project.id }}" class="text-[14px] font-medium text-[#0F172A] hover:text-[#7C3AED] truncate block">
+                                    {{ bug.title }}
+                                </a>
+                                <div class="text-[12px] font-mono text-[#64748B]">
+                                    Severity: {{ bug.severity or 'medium' }} · Priority: {{ bug.priority }} · {{ bug.status }}
+                                </div>
+                            </div>
+                            <a href="/projects/{{ project.id }}" class="text-[12px] font-medium text-[#7C3AED] hover:underline shrink-0">Open board</a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-[13px] text-[#15803D]">No open bugs</p>
+                    {% endif %}
+                </section>
+
+            </div>
+
+            <!-- Release Sign-off History -->
+            <section class="bg-white border border-[#E2E8F0] rounded-[12px] p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-[16px] font-semibold text-[#0F172A]">Release sign-off log</h2>
+                    <span class="text-[12px] font-mono text-[#64748B]">{{ signoffs|length }} sign-offs</span>
+                </div>
+
+                {% if signoffs %}
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-[13px]">
+                        <thead>
+                            <tr class="border-b border-[#E2E8F0] text-[12px] font-medium text-[#64748B]">
+                                <th class="py-2 pr-4">Release</th>
+                                <th class="py-2 px-4">Readiness</th>
+                                <th class="py-2 px-4">Snapshot</th>
+                                <th class="py-2 px-4">Signed by</th>
+                                <th class="py-2 pl-4">Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-[#E2E8F0]">
+                            {% for s in signoffs %}
+                            <tr>
+                                <td class="py-3 pr-4 font-mono font-medium text-[#0F172A]">{{ s.release_name }}</td>
+                                <td class="py-3 px-4">
+                                    <span class="px-2 py-0.5 rounded-[4px] text-[12px] font-medium
+                                        {% if s.readiness_status == 'Ready' %}bg-[#16A34A]/10 text-[#15803D]{% else %}bg-[#DC2626]/10 text-[#DC2626]{% endif %}">
+                                        {{ s.readiness_status }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 font-mono tabular-nums text-[12px] text-[#334155]">
+                                    {{ s.passed_tests }}/{{ s.total_tests }} passed · {{ s.open_bugs }} open bugs
+                                </td>
+                                <td class="py-3 px-4 text-[#334155]">
+                                    {{ s.signer.username }} · <span class="font-mono text-[12px] text-[#64748B]">{{ s.signed_at.strftime('%d %b %Y %H:%M') }}</span>
+                                </td>
+                                <td class="py-3 pl-4 text-[#64748B]">{{ s.notes or '—' }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-[13px] text-[#64748B]">No release sign-offs recorded yet. Use "Record sign-off" or export PDF/CSV for release approval.</p>
+                {% endif %}
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Signoff Modal -->
+    <div id="signoffOverlay" onclick="closeSignoffModal()" class="fixed inset-0 bg-[#0F172A]/45 z-40 hidden"></div>
+    <div id="signoffModal" onclick="closeSignoffModal()" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div onclick="event.stopPropagation();" class="bg-white border border-[#E2E8F0] rounded-[14px] w-full max-w-md p-6 shadow-[0_20px_48px_rgba(15,23,42,0.18)]">
+            <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#E2E8F0]">
+                <h2 class="text-[18px] font-semibold text-[#0F172A]">Record release sign-off</h2>
+                <button type="button" onclick="closeSignoffModal()" aria-label="Close modal" class="w-8 h-8 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] hover:text-[#0F172A] flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form method="POST" action="/projects/{{ project.id }}/reports/signoff" class="space-y-4">
+                <div class="p-3 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[13px] text-[#334155]">
+                    Current status: <span class="font-semibold text-[#0F172A]">{{ report.readiness_status }}</span>
+                    <div class="text-[12px] text-[#64748B] mt-1">{{ report.readiness_summary }}</div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="signoff-name" class="block text-[13px] font-medium text-[#334155]">Release version / tag</label>
+                    <input id="signoff-name" type="text" name="release_name" required placeholder="v1.2.0-rc1" class="w-full h-10 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 text-[14px] font-mono text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none">
+                </div>
+
+                <div class="space-y-1.5">
+                    <label for="signoff-notes" class="block text-[13px] font-medium text-[#334155]">Sign-off notes</label>
+                    <textarea id="signoff-notes" name="notes" rows="3" placeholder="Approved for staging or known exceptions" class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] px-3 py-2.5 text-[14px] text-[#0F172A] focus:bg-white focus:border-[#7C3AED] focus:outline-none resize-none"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeSignoffModal()" class="h-10 px-4 rounded-[8px] bg-white hover:bg-[#F1F5F9] border border-[#E2E8F0] text-[14px] font-medium text-[#334155]">Cancel</button>
+                    <button type="submit" class="h-10 px-5 rounded-[8px] bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-[14px] font-medium">Save sign-off</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+
+<script>
+function openSignoffModal() {
+    document.getElementById('signoffModal').classList.remove('hidden');
+    document.getElementById('signoffModal').classList.add('flex');
+    document.getElementById('signoffOverlay').classList.remove('hidden');
+}
+function closeSignoffModal() {
+    document.getElementById('signoffModal').classList.add('hidden');
+    document.getElementById('signoffModal').classList.remove('flex');
+    document.getElementById('signoffOverlay').classList.add('hidden');
+}
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeSignoffModal();
+});
+</script>
+{% endblock %}
